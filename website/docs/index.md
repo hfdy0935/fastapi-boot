@@ -4,7 +4,7 @@ pageType: home
 hero:
   name: FastAPI Boot
   text: 简单易用、功能强大的 FastAPI 工具库
-  tagline: 支持 CBV、依赖注入、声明式公共路由依赖和生命周期，为提高效率而生
+  tagline: 支持 CBV、依赖注入、声明式公共依赖与中间件，为提高效率而生
   actions:
     - theme: brand
       text: 快速开始
