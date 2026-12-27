@@ -1,4 +1,3 @@
-from dataclasses import dataclass
 from fastapi_boot.core import Controller, Get, Prefix, Post, Delete, Put, use_dep
 from src.test_project.app1.modules.book.service import BookService
 from src.test_project.app1.modules.book.models import BookDTO
@@ -6,7 +5,6 @@ from src.test_project.app1.modules.book.hooks import use_path_book_name
 
 
 @Controller('/book')
-@dataclass
 class BookController:
     book_service: BookService
 
@@ -24,7 +22,6 @@ class BookController:
         return self.book_service.update_book(dto)
 
     @Prefix()
-    @dataclass
     class NeedBookNamePathParamController:
         book_service: BookService
         book_name = use_dep(use_path_book_name)

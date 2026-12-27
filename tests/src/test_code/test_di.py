@@ -21,31 +21,35 @@ async def test_book_cnt(test_app1_async_client: AsyncClient):
     assert (await test_app1_async_client.get('/book/三国志')).status_code == 404
 
     # update success
-    resp = await test_app1_async_client.put('/book', json={
-        'name': sanguoyanyi['name'],
-        'author': sanguoyanyi['author'],
-        'price': sanguoyanyi['price']+10
-    })
+    resp = await test_app1_async_client.put(
+        '/book',
+        json={
+            'name': sanguoyanyi['name'],
+            'author': sanguoyanyi['author'],
+            'price': sanguoyanyi['price'] + 10,
+        },
+    )
     assert resp.status_code == 200
 
     resp = await test_app1_async_client.get('/book/三国演义')
     assert resp.status_code == 200
-    assert resp.json()['price'] == sanguoyanyi['price']+10
+    assert resp.json()['price'] == sanguoyanyi['price'] + 10
 
     # update fail
-    resp = await test_app1_async_client.put('/book', json={
-        'name': sanguoyanyi['name'],
-        'author': sanguoyanyi['author'],
-        'price': -1
-    })
+    resp = await test_app1_async_client.put(
+        '/book',
+        json={
+            'name': sanguoyanyi['name'],
+            'author': sanguoyanyi['author'],
+            'price': -1,
+        },
+    )
     assert resp.status_code == 422
 
     # create
-    resp = await test_app1_async_client.post('/book', json={
-        'name': '聊斋志异',
-        'author': '蒲松龄',
-        'price': 130
-    })
+    resp = await test_app1_async_client.post(
+        '/book', json={'name': '聊斋志异', 'author': '蒲松龄', 'price': 130}
+    )
     assert resp.status_code == 200
 
     resp = await test_app1_async_client.get('/book/聊斋志异')

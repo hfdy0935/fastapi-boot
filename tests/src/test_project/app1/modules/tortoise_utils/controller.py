@@ -1,4 +1,3 @@
-from dataclasses import dataclass
 from typing import Annotated
 from fastapi import Query
 from fastapi_boot.core import Controller, Get, Post, Delete
@@ -7,7 +6,6 @@ from .model import BaseResp, UserDTO, UserVO
 
 
 @Controller('/user')
-@dataclass
 class UserController:
     user_service: UserService
 

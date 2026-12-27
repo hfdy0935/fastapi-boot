@@ -10,3 +10,6 @@ wheels/
 .vscode/
 .venv
 uv.lock
+
+# pnpm store
+.pnpm-store/

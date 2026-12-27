@@ -1,4 +1,3 @@
-from dataclasses import dataclass
 from fastapi_boot.core import Injectable
 from .dao import (
     UserDao,
@@ -9,7 +8,6 @@ from .model import UserDTO
 
 
 @Injectable
-@dataclass
 class UserService:
     user_dao: UserDao
 

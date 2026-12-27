@@ -65,7 +65,7 @@ class SpecificHttpRouteItemWithoutEndpointAndMethods:
     )
 
     @property
-    def dict(self):
+    def dict(self: 'SpecificHttpRouteItemWithoutEndpointAndMethods'):
         return asdict(self)
 
 

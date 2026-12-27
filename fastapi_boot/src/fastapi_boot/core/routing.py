@@ -1,7 +1,7 @@
 from collections.abc import Callable, Sequence
 from enum import Enum
 from functools import reduce, wraps
-from inspect import Parameter, getmembers, iscoroutinefunction, signature
+from inspect import Parameter, iscoroutinefunction, signature
 from typing import Any, TypeVar
 
 from fastapi import APIRouter, Response, params, WebSocket as FastAPIWebSocket
@@ -30,11 +30,10 @@ from .model import (
 )
 from .model import SpecificHttpRouteItemWithoutEndpointAndMethods as SM
 from .model import WebSocketRouteItem, WebSocketRouteItemWithoutEndpoint
-
+from .utils import parse_class_var_to_inject
 
 T = TypeVar('T', bound=Callable)
 RouterCls = TypeVar('RouterCls')
-
 
 # ---------------------------------------------------- Controller ---------------------------------------------------- #
 
@@ -51,7 +50,7 @@ def get_use_result(cls: type[RouterCls]):
     use_dep_dict = {}
     cls_anno: dict = cls.__dict__.get('__annotations__', {})
     use_middleware_records: list[UseMiddlewareRecord] = []
-    for k, v in getmembers(cls):
+    for k, v in vars(cls).items():
         if use_dep_record_store.has(v):
             use_dep_dict[k] = (cls_anno.get(k), v)
         elif (
@@ -185,7 +184,9 @@ def resolve_class_based_view(
     """
     cls: type[RouterCls] = route_record.cls
     use_deps_dict, use_middleware_records = get_use_result(cls)
-    instance: RouterCls = create_injectable_instance(cls)
+    instance: RouterCls = create_injectable_instance(
+        cls, parse_class_var_to_inject(cls)
+    )
     new_prefix = prefix + route_record.prefix
 
     for v in vars(cls).values():

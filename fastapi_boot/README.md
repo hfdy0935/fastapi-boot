@@ -6,9 +6,9 @@
 [![test](https://github.com/hfdy0935/fastapi-boot/actions/workflows/test.yml/badge.svg)](https://github.com/hfdy0935/fastapi-boot/actions/workflows/test.yml)
 [![build&publish](https://github.com/hfdy0935/fastapi-boot/actions/workflows/build_publish.yml/badge.svg)](https://github.com/hfdy0935/fastapi-boot/actions/workflows/build_publish.yml)
 [![coverage](https://img.shields.io/codecov/c/github/hfdy0935/fastapi-boot)](https://codecov.io/gh/hfdy0935/fastapi-boot)
-[![pypi](https://img.shields.io/badge/pypi-v0.0.50-blue
+[![pypi](https://img.shields.io/badge/pypi-v0.0.51-blue
 )](https://pypi.org/project/fastapi-boot/)
-[![support-version](https://img.shields.io/badge/python-3.10%2B-orange)]()
+[![support-version](https://img.shields.io/badge/python-3.11%2B-orange)]()
 
 </div>
 
@@ -137,7 +137,7 @@ from fastapi_boot.core import (
     use_dep, 
     use_http_middleware, 
     use_ws_middleware, 
-    inject.
+    inject,
     Controller,
     Delete,
     Get,

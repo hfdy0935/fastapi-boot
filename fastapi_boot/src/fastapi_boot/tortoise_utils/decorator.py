@@ -1,4 +1,4 @@
-from collections.abc import Callable, Coroutine
+from collections.abc import Callable, Coroutine, Iterable
 from functools import wraps
 from inspect import signature
 import inspect
@@ -33,6 +33,13 @@ def get_func_params_dict(func: Callable, *args, **kwds):
     return res
 
 
+def set_func_signature(func: Callable, names: Iterable[str]) -> None:
+    """提前把`names`声明为函数的参数，使`get_func_params_dict`能取到这些值"""
+    func.__signature__ = inspect.Signature(  # type: ignore[attr-defined]
+        [inspect.Parameter(k, inspect.Parameter.POSITIONAL_OR_KEYWORD) for k in names]
+    )
+
+
 PM = TypeVar('PM', bound=BaseModel)
 TM = TypeVar('TM', bound=Model)
 P = ParamSpec('P')
@@ -57,7 +64,7 @@ class Sql:
         async def get_user(self, dto: UserDTO):...
 
     async def get_user_by_id(id: str):
-        return await Sql('select * from user where id={id}').fill(id=id).execute()
+        return await Sql('select * from user where id={id}').execute(id=id)
 
 
     # 结果可能像这样： (1, [{'id': 0, 'name': 'foo', 'age': 20}])
@@ -127,8 +134,11 @@ class Sql:
             self.sql = self.sql.replace('{' + f'{k}' + '}', v)
         return self
 
-    async def execute(self) -> tuple[int, list[dict[Any, Any]]]:
+    async def execute(self, **kwds: Any) -> tuple[int, list[dict[Any, Any]]]:
         """非装饰器用法时执行sql
+
+        Args:
+            **kwds (Any): 填充`{参数名}`占位符的值，会按参数化查询绑定
 
         Returns:
             `tuple[int, list[dict[Any, Any]]]`
@@ -136,7 +146,8 @@ class Sql:
 
         async def func(): ...
 
-        return await self(func)()
+        set_func_signature(func, kwds)
+        return await self(func)(**kwds)
 
     def __call__(
         self, func: Callable[P, Coroutine[Any, Any, None | tuple[int, list[dict]]]]
@@ -188,7 +199,7 @@ class Select(Sql):
 
 
     async def get_user_by_id2(id: str) -> User:
-        return await Select('select * from user where id={id}').fill(id=id).execute(User)
+        return await Select('select * from user where id={id}').execute(User, id=id)
 
     # 可能的返回值 User(id='1', name='foo', age=20) 或 None
 
@@ -228,20 +239,21 @@ class Select(Sql):
     """
 
     @overload
-    async def execute(self, expect: type[PM]) -> PM | None: ...
+    async def execute(self, expect: type[PM], /, **kwds: Any) -> PM | None: ...
     @overload
-    async def execute(self, expect: type[PM]) -> PM | None: ...
-    @overload
-    async def execute(self, expect: type[TM]) -> TM | None: ...
+    async def execute(self, expect: type[TM], /, **kwds: Any) -> TM | None: ...
 
     @overload
-    async def execute(self, expect: type[list[PM]]) -> list[PM]: ...
+    async def execute(self, expect: type[list[PM]], /, **kwds: Any) -> list[PM]: ...
     @overload
-    async def execute(self, expect: type[list[TM]]) -> list[TM]: ...
+    async def execute(self, expect: type[list[TM]], /, **kwds: Any) -> list[TM]: ...
 
     @overload
     async def execute(
-        self, expect: None | type[list] | type[list[dict]] = None
+        self,
+        expect: None | type[list] | type[list[dict]] = None,
+        /,
+        **kwds: Any,
     ) -> list[dict]: ...
 
     async def execute(
@@ -255,11 +267,14 @@ class Select(Sql):
             | type[list]
             | type[list[dict]]
         ) = None,
+        /,
+        **kwds: Any,
     ) -> PM | TM | list[PM] | list[TM] | None | list[dict]:
         """非装饰器用法时执行sql
 
         Args:
-            expect (`type[PM] | type[TM] | type[list[PM]] | type[list[TM]] | None | type[list] | type[list[dict]]`, optional): _description_. Defaults to None.
+            expect (`type[PM] | type[TM] | type[list[PM]] | type[list[TM]] | None | type[list] | type[list[dict]]`, optional): 期望的返回类型，只能按位置传入. Defaults to None.
+            **kwds (Any): 填充`{参数名}`占位符的值，会按参数化查询绑定
 
         Returns:
             `PM | TM | list[PM] | list[TM] | None | list[dict]`: _description_
@@ -267,8 +282,9 @@ class Select(Sql):
 
         async def func(): ...
 
+        set_func_signature(func, kwds)
         setattr(func, '__annotations__', {'return': expect})
-        return await self(func)()
+        return await self(func)(**kwds)
 
     @overload
     def __call__(
@@ -350,7 +366,7 @@ class Insert(Sql):
 
     """
 
-    async def execute(self):
+    async def execute(self, **kwds: Any) -> int:
         """执行`insert`
 
         >>> Exampe
@@ -361,12 +377,12 @@ class Insert(Sql):
 
         rows: int = await insert_user()
 
-        rows: int = await Insert('insert into {user} values("foo", 20, 1)').fill(user=UserDO.Meta.table).execute()
+        rows: int = await Insert('insert into {user} values({name}, {age}, 1)').fill(user=UserDO.Meta.table).execute(name='foo', age=20)
         ```
 
         """
 
-        return super().execute()
+        return cast(int, await super().execute(**kwds))
 
     def __call__(
         self, func: Callable[P, Coroutine[Any, Any, None | int]]
@@ -402,13 +418,13 @@ class Update(Insert):
 
     """
 
-    async def execute(self):
+    async def execute(self, **kwds: Any) -> int:
         """执行`update`
 
         用法同`Insert`
         """
 
-        return super().execute()
+        return await super().execute(**kwds)
 
 
 class Delete(Insert):
@@ -418,10 +434,10 @@ class Delete(Insert):
 
     """
 
-    async def execute(self):
-        """执行`update`
+    async def execute(self, **kwds: Any) -> int:
+        """执行`delete`
 
         用法同`Insert`
         """
 
-        return super().execute()
+        return await super().execute(**kwds)

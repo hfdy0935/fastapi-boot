@@ -4,6 +4,7 @@ import inspect
 from typing import Annotated, Any, TypeVar, get_args, get_origin, overload
 from .const import dep_store
 from .model import InjectFailException
+from .utils import parse_class_var_to_inject
 
 T = TypeVar('T')
 
@@ -49,7 +50,7 @@ def inject_params_deps(params: list[Parameter]):
     return position_params, keyword_params
 
 
-def create_injectable_instance(cls: type[T]) -> T:
+def create_injectable_instance(cls: type[T], extra: dict | None = None) -> T:
     old_params = list(signature(cls.__init__).parameters.values())[1:]  # omit self
     new_params = [
         i
@@ -59,7 +60,17 @@ def create_injectable_instance(cls: type[T]) -> T:
     calling_params = inject_params_deps(new_params)
     if hasattr(cls.__init__, '__globals__'):
         cls.__init__.__globals__.update({cls.__name__: cls})
-    return cls(*calling_params[0], **calling_params[1])
+    ins: T = cls(*calling_params[0], **calling_params[1])
+    extra = extra or {}
+    extra_params = inject_params_deps(
+        [
+            Parameter(name=name, kind=Parameter.POSITIONAL_ONLY, annotation=tp)
+            for name, tp in extra.items()
+        ]
+    )
+    for name, value in zip(extra.keys(), [*extra_params[0], *extra_params[1].values()]):
+        setattr(ins, name, value)
+    return ins
 
 
 @overload
@@ -84,13 +95,21 @@ def Injectable(class_or_name: str | type[T], /):
     """
     if isclass(class_or_name):
         dep_store.add_dep(
-            class_or_name, None, create_injectable_instance(class_or_name)
+            class_or_name,
+            None,
+            create_injectable_instance(
+                class_or_name, parse_class_var_to_inject(class_or_name)
+            ),
         )
         return class_or_name
     else:
 
         def wrapper(cls: type[T], /):
-            dep_store.add_dep(cls, class_or_name, create_injectable_instance(cls))
+            dep_store.add_dep(
+                cls,
+                class_or_name,
+                create_injectable_instance(cls, parse_class_var_to_inject(cls)),
+            )
             return cls
 
         return wrapper

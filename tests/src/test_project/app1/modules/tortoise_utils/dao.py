@@ -14,9 +14,9 @@ async def get_all_user() -> list[UserVO]: ...
 
 async def get_user_by_name(name: str):
     return (
-        await Select('select * from {user} where name="{name}"')
-        .fill(user=User.Meta.table, name=name)
-        .execute(list[UserVO])
+        await Select('select * from {user} where name={name}')
+        .fill(user=User.Meta.table)
+        .execute(list[UserVO], name=name)
     )
 
 
@@ -24,15 +24,17 @@ async def get_user_by_name(name: str):
 class UserDao:
 
     # 方法装饰器
-    @Insert(
-        """
+    @Insert("""
     insert into {table} (name,age) values({user.name}, {user.age})
-    """
-    ).fill(table=User.Meta.table)
+    """).fill(table=User.Meta.table)
     async def create(self, user: UserDTO): ...
 
     async def delete_by_name(self, name: str):
-        return await User.filter(name=name).delete()
+        return await (
+            Delete('delete from {table} where name={name}')
+            .fill(table=User.Meta.table)
+            .execute(name=name)
+        )
 
     @Delete('delete from {table}').fill(table=User.Meta.table)
     async def clear(self): ...

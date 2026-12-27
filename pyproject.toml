@@ -1,10 +1,10 @@
 [project]
 name = "fastapi-boot-project"
-version = "0.0.50"
+version = "0.0.51"
 description = "FastAPI tools"
 readme = "README.md"
 authors = [{ name = "hfdy", email = "hfdy09354121794@gmail.com" }]
-requires-python = ">=3.13"
+requires-python = ">=3.11"
 
 [tool.uv.workspace]
 members = ["fastapi_boot", "tests"]
