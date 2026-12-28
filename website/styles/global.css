@@ -1,0 +1,31 @@
+/* 顶部导航「友链」外部站点图标（顶级项与下拉项结构不同，分别匹配） */
+a[href^="https://fastapi.tiangolo.com"] > div.rspress-nav-menu-item::before,
+a[href^="https://docs.pydantic.dev"] > div.rspress-nav-menu-item::before,
+a[href^="https://tortoise.github.io"] > div.rspress-nav-menu-item::before,
+a[href^="https://fastapi.tiangolo.com"] div.flex::before,
+a[href^="https://docs.pydantic.dev"] div.flex::before,
+a[href^="https://tortoise.github.io"] div.flex::before {
+  content: "";
+  flex: none;
+  width: 18px;
+  height: 18px;
+  margin-right: 6px;
+  background-size: contain;
+  background-repeat: no-repeat;
+  background-position: center;
+}
+
+a[href^="https://fastapi.tiangolo.com"] > div.rspress-nav-menu-item::before,
+a[href^="https://fastapi.tiangolo.com"] div.flex::before {
+  background-image: url("./links/fastapi.svg");
+}
+
+a[href^="https://docs.pydantic.dev"] > div.rspress-nav-menu-item::before,
+a[href^="https://docs.pydantic.dev"] div.flex::before {
+  background-image: url("./links/pydantic.svg");
+}
+
+a[href^="https://tortoise.github.io"] > div.rspress-nav-menu-item::before,
+a[href^="https://tortoise.github.io"] div.flex::before {
+  background-image: url("./links/tortoise.svg");
+}
