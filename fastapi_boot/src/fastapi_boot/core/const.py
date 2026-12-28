@@ -1,9 +1,10 @@
 from collections import defaultdict
 from collections.abc import Callable
 from dataclasses import dataclass, field
-from typing import Any, Generic, Literal, Self, TypeVar
+from typing import Any, Final, Generic, Literal, Self, TypeVar, TypedDict
 from warnings import warn
 from fastapi import FastAPI
+from fastmcp import FastMCP
 
 
 from .model import InjectFailException
@@ -13,20 +14,18 @@ T = TypeVar('T')
 
 class PropNameConstant:
     # 启动时
-    # use_middleware属性名
-    USE_MIDDLEWARE: Literal['fastapi_boot__use_middleware_prop_name'] = (
-        'fastapi_boot__use_middleware_prop_name'
-    )
-    # controller中route record属性名
-    CONTROLLER_ROUTE_RECORD: Literal[
+    # Controller属性中use_middleware的key
+    USE_MIDDLEWARE: Final[str] = 'fastapi_boot__use_middleware_prop_name'
+    # endpoint record or Prefix record的key，用于收集路由endpoint和注册MCP
+    CONTROLLER_ROUTE_RECORD: Final[str] = (
         'fastapi_boot__controller_route_record_prop_name'
-    ] = 'fastapi_boot__controller_route_record_prop_name'
+    )
 
     # 请求时
     # use_dep添加的依赖在endpoint中的参数名前缀
-    USE_DEP_PARAM_PREFIX_IN_ENDPOINT: Literal[
+    USE_DEP_PARAM_PREFIX_IN_ENDPOINT: Final[str] = (
         'fastapi_boot__use_dep_param_prefix_in_endpoint'
-    ] = 'fastapi_boot__use_dep_param_prefix_in_endpoint'
+    )
 
 
 class UseMiddlewareReturnValuePlaceholder: ...
@@ -91,7 +90,13 @@ class UseDepRecordStore:
 use_dep_record_store = UseDepRecordStore()
 
 
-APPTask = Callable[[FastAPI], None]
+@dataclass
+class APPTaskParams:
+    app: FastAPI
+    mcp: FastMCP | None
+
+
+APPTask = Callable[[APPTaskParams], None]
 
 
 @dataclass
@@ -104,9 +109,9 @@ class APPTaskStore:
         self.tasks[key].append(task)
         return self
 
-    def emit(self, key: int, app: FastAPI) -> Self:
+    def emit(self, key: int, param: APPTaskParams) -> Self:
         for task in self.tasks[key]:
-            task(app)
+            task(param)
         return self
 
     def clear(self):

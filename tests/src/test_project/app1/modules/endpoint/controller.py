@@ -1,5 +1,5 @@
 from fastapi import FastAPI, WebSocket
-from fastapi_boot.core import Controller, Get, Prefix, Post, WS
+from fastapi_boot.core import Controller, Get, Prefix, Post, WS, MCPTool
 
 
 @Controller('/cbv')
@@ -22,11 +22,12 @@ class EndpointController:
                         class _:
                             @Prefix('/prefix7')
                             class _:
+                                @MCPTool()
                                 @Post()
                                 async def func2(self):
                                     return {'code': 0, 'msg': 'cbv_prefix_post'}
 
-
+@MCPTool()
 @Controller('/fbv').put('')
 async def func3():
     return {'code': 0, 'msg': 'fbv_put'}

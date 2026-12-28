@@ -1,14 +1,24 @@
 # Dependency Injection
 
-The container is a **process-level singleton**: Beans are created and registered at decoration time (module import), and every injection point shares the same instance afterwards.
+The framework ships a **process-wide singleton container** for business components such as Services, Repositories and configuration. Beans are created and registered when decorated (at import time), and every injection point shares the same instance.
 
-> Examples in this chapter omit the `provide_app` assembly; all Controllers must be registered there. See [Getting Started](/en/guide/#minimal-example).
+> Examples omit `provide_app` assembly; all Controllers must be registered there. See [Getting Started](/en/guide/#minimal-example).
 
-## Registering Beans
+## What problem it solves
+
+Native FastAPI `Depends` fits per-request dependencies that may read request context; business components (database repositories, external clients, config) usually need:
+
+- global singletons to avoid repeated connection setup;
+- automatic constructor wiring instead of hand-written `new A(new B(...))`;
+- the same `self.xxx` read style as Controllers.
+
+`@Injectable` / `@Bean` provide this IOC layer, working alongside FastAPI's `Depends` with distinct responsibilities (see [comparison](/en/guide/common-dependency#use_dep-vs-attribute-injection-di-how-to-choose)).
+
+## Registering beans
 
 ### @Injectable
 
-Decorates a class and registers its **instance** in the container:
+Decorate a class to register **an instance** of it:
 
 ```python
 from fastapi_boot.core import Injectable
@@ -22,11 +32,13 @@ class UserService: ...
 class V2UserService: ...
 ```
 
-The container warns when the same type or the same "type + name" is registered repeatedly.
+- Without a name it is registered **by type**; with a name it is registered **by type + name** (multiple implementations of one interface).
+- The instance is created immediately at decoration time, so beans are **startup singletons** and constructor parameters are resolved automatically too.
+- Re-registering the same type (or type+name) logs a warning and **replaces** the old instance.
 
 ### @Bean
 
-Decorates a factory function and registers its **return value**. The return value must have a type annotation, otherwise decoration fails immediately:
+Decorate a factory function to register its **return value**. The return annotation is mandatory; otherwise decoration raises `AssertionError`:
 
 ```python
 from fastapi_boot.core import Bean
@@ -47,11 +59,13 @@ def create_admin() -> User:
     return User()
 ```
 
-## Injecting Dependencies
+Use `@Bean` for third-party classes, complex construction, or interface implementations. Factory parameters are injected by the container as well.
 
-### Class-attribute injection
+## Injecting dependencies
 
-An annotated class attribute with no assignment participates in injection without any `__init__`. The corresponding type must be registered, otherwise `InjectFailException` is raised at decoration time:
+### Attribute injection
+
+An attribute with **only an annotation and no assignment** participates automatically; no `__init__` needed. The type must already be registered, otherwise decoration raises `InjectFailException`:
 
 ```python
 from typing import Annotated
@@ -91,13 +105,13 @@ class UserController:
 
 Rules:
 
-- Once an attribute has an assignment (e.g. `repo: UserRepo = None`), it no longer participates in injection and the framework keeps your value.
-- Supported on `@Controller`, nested `@Prefix` classes, and `@Injectable` classes.
-- Each class only scans its own `__dict__`: subclasses, outer Controllers, and inner `@Prefix` blocks do not inherit from each other — declare what you need on each class.
+- Only attributes with an annotation and **no class-level value** are injected. An assignment such as `repo: UserRepo = None` means "keep my value, skip injection".
+- Supported on `@Controller` classes, nested `@Prefix` classes and `@Injectable` classes.
+- Each class scans only its **own** declared attributes: **subclasses, outer Controllers and `@Prefix` blocks do not inherit**; declare what you need in each.
 
 ### `__init__` parameter injection
 
-Use this when you need explicit control over construction. Parameters without defaults are injected by type (or by the type + name in `Annotated`); parameters with defaults use the default directly:
+Use when you want explicit control over construction. Parameters without defaults are injected by type (or `Annotated` type+name); parameters with defaults keep them; `*args` / `**kwargs` are skipped:
 
 ```python
 from typing import Annotated
@@ -125,9 +139,9 @@ class UserService:
         self.admin = admin
 ```
 
-### Parameter injection in Bean factories
+### Factory parameter injection
 
-Parameters of `@Bean` functions are also resolved by the container, allowing you to compose more complex Beans:
+`@Bean` function parameters are resolved by the container, allowing composed beans:
 
 ```python
 from typing import Annotated
@@ -157,36 +171,56 @@ def all_books(
     return [b1, b2]
 
 
-# Objects produced by factories can themselves be injected
+# The produced object can itself be injected
 @Injectable
 class Library:
     books: Annotated[list[Book], '合集']
 ```
 
-### Direct lookup
+### Direct lookup: inject
 
-Get an instance from the container directly without decorators:
+Ask the container at any time, without decorators:
 
 ```python
 from fastapi_boot.core import inject
 
-# UserService and User are types registered in the examples above
 service = inject(UserService)
 admin = inject(User, 'admin')
 ```
 
-`InjectFailException` is raised when the type or name is not registered.
+An unregistered type/name raises `InjectFailException`. Usable in plain functions, scripts and tests.
 
-## Three Boundaries to Know
+## Three boundaries to know
 
-1. **Injection happens only once.** Beans are created at decoration time; replacing an implementation in the container later does not propagate into already-injected attributes.
-2. **Only the current class is scanned.** Subclasses do not inherit dependencies, `use_dep`, or middleware configuration from their parent. Redeclare them when needed — this also lets the same logic use different implementations in different environments.
-3. **Missing dependencies fail at import time.** If an annotated type is not registered, `InjectFailException` is raised at decoration time, not when a request arrives and triggers a 500. Module import order is therefore the dependency order: import dependents after their dependencies; `@Bean` / `@Injectable` in modules that are never imported are not registered.
+1. **Injection happens once.** Beans are created at decoration; later replacing the container implementation does not update attributes already injected. To swap implementations at runtime, inject a delegating wrapper or call `inject()` dynamically.
+2. **Only the current class is scanned.** Subclasses do not inherit parent dependencies, `use_dep` or middleware; redeclare when needed. This lets a shared base logic bind different implementations per environment.
+3. **Missing dependencies fail at import; import order is dependency order.** Dependencies must be registered first; modules never imported contribute no beans. Ensure business modules are imported before `provide_app` (listing them in `controllers` guarantees this).
 
-For dependencies that must be **re-resolved per request** (e.g. values from `Request` or `Header`), use [`use_dep`](/en/guide/common-dependency), which goes through FastAPI's `Depends` mechanism.
+The container is a **process-wide global singleton** shared by all apps mounted via `app.mount`, so cross-sub-app injection works (see [Sub-applications](/en/guide/subapp)). Tests needing isolation can call the container's `clear()` and re-register (testing only).
 
-## Next Steps
+## Division of work with use_dep
 
-- [Common Dependencies](/en/guide/common-dependency): request-scoped dependencies and reading via `self.xxx`
-- [Sub-applications](/en/guide/subapp): how the process-level container is shared across sub-apps
-- [All API](/en/api/#dependency-injection): parameters of `Injectable`, `Bean`, and `inject`
+| Dimension           | DI container (this page)           | use_dep (per-request)              |
+| ------------------- | ---------------------------------- | ----------------------------------|
+| Resolution timing   | Once at import                     | Every request                      |
+| Singleton/lifecycle | Process-wide                       | By `scope`, can `yield`           |
+| Request context     | Unavailable                        | `Request` etc. available           |
+| Typical content     | Service / Repo / pool / config     | Current user, pagination, request session |
+| Missing dependency  | Import-time error                  | Request-time FastAPI validation   |
+
+Use [`use_dep`](/en/guide/common-dependency) for per-request values or anything needing `Request`/`Header`. The two compose: inside a `use_dep` function you can `inject(Service)` a singleton or use ordinary `Depends`.
+
+## Best practices
+
+1. **Register by interface and use names for multiple implementations** (`@Bean('redis')` / `@Bean('memory')`) so tests and production swap cleanly.
+2. **Put construction in factories** for complex objects, third-party clients and config; declare dependencies as factory parameters for testability.
+3. **Prefer explicit `__init__` injection** over attribute magic for IDE navigation and type checking; attribute injection is convenient for quick Controller assembly.
+4. **Guarantee import order**: import all business modules centrally at entry, or drive imports through the `controllers` list.
+5. **Never store request state in singletons** (current user, tenant, transaction) — concurrency cross-talk; use `use_dep` or pass explicitly. Note that `use_dep` also writes onto the shared Controller instance, so async endpoints should read it before the first `await` (see [Shared Dependencies](/en/guide/common-dependency#concurrency-on-the-shared-instance)).
+6. **Use `@Injectable` DAOs with Tortoise decorators** — see [Tortoise Helpers](/en/guide/tortoise#working-with-dependency-injection).
+
+## Next steps
+
+- [Shared Dependencies](/en/guide/common-dependency): per-request deps and `self.xxx`
+- [Sub-applications](/en/guide/subapp): how the process-wide container is shared
+- [All API](/en/api/#dependency-injection): `Injectable`, `Bean`, `inject` reference

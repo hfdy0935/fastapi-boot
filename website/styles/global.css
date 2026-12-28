@@ -2,9 +2,11 @@
 a[href^="https://fastapi.tiangolo.com"] > div.rspress-nav-menu-item::before,
 a[href^="https://docs.pydantic.dev"] > div.rspress-nav-menu-item::before,
 a[href^="https://tortoise.github.io"] > div.rspress-nav-menu-item::before,
+a[href^="https://gofastmcp.com"] > div.rspress-nav-menu-item::before,
 a[href^="https://fastapi.tiangolo.com"] div.flex::before,
 a[href^="https://docs.pydantic.dev"] div.flex::before,
-a[href^="https://tortoise.github.io"] div.flex::before {
+a[href^="https://tortoise.github.io"] div.flex::before,
+a[href^="https://gofastmcp.com"] div.flex::before {
   content: "";
   flex: none;
   width: 18px;
@@ -28,4 +30,9 @@ a[href^="https://docs.pydantic.dev"] div.flex::before {
 a[href^="https://tortoise.github.io"] > div.rspress-nav-menu-item::before,
 a[href^="https://tortoise.github.io"] div.flex::before {
   background-image: url("./links/tortoise.svg");
+}
+
+a[href^="https://gofastmcp.com"] > div.rspress-nav-menu-item::before,
+a[href^="https://gofastmcp.com"] div.flex::before {
+  background-image: url("./links/fastmcp.svg");
 }

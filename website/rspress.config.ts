@@ -9,6 +9,7 @@ const friendLinks = [
   { text: 'FastAPI', link: 'https://fastapi.tiangolo.com/' },
   { text: 'Pydantic', link: 'https://docs.pydantic.dev/' },
   { text: 'Tortoise ORM', link: 'https://tortoise.github.io/' },
+  { text: 'FastMCP', link: 'https://gofastmcp.com/' },
 ];
 
 export default defineConfig({
@@ -89,6 +90,7 @@ export default defineConfig({
                 { text: '公共依赖', link: '/guide/common-dependency' },
                 { text: '中间件', link: '/guide/middleware' },
                 { text: '子应用', link: '/guide/subapp' },
+                { text: 'MCP 工具', link: '/guide/mcp' },
                 { text: 'Tortoise 工具', link: '/guide/tortoise' },
               ],
             },
@@ -155,6 +157,7 @@ export default defineConfig({
                 { text: 'Common Dependencies', link: '/en/guide/common-dependency' },
                 { text: 'Middleware', link: '/en/guide/middleware' },
                 { text: 'Sub-applications', link: '/en/guide/subapp' },
+                { text: 'MCP Tools', link: '/en/guide/mcp' },
                 { text: 'Tortoise Helpers', link: '/en/guide/tortoise' },
               ],
             },

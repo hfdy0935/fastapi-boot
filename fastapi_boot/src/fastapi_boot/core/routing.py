@@ -2,10 +2,11 @@ from collections.abc import Callable, Sequence
 from enum import Enum
 from functools import reduce, wraps
 from inspect import Parameter, iscoroutinefunction, signature
-from typing import Any, TypeVar
+import inspect
+from typing import Annotated, Any, TypeVar, cast
 
 from fastapi import APIRouter, Response, params, WebSocket as FastAPIWebSocket
-from fastapi.datastructures import Default
+from fastapi.datastructures import Default, DefaultPlaceholder
 from fastapi.responses import JSONResponse
 from fastapi.routing import APIRoute
 from fastapi.utils import generate_unique_id
@@ -27,10 +28,12 @@ from .model import (
     LowerHttpMethod,
     PrefixRouteRecord,
     UseMiddlewareRecord,
+    WebSocketRouteItem,
+    WebSocketRouteItemWithoutEndpoint,
+    SpecificHttpRouteItemWithoutEndpointAndMethods as SM,
 )
-from .model import SpecificHttpRouteItemWithoutEndpointAndMethods as SM
-from .model import WebSocketRouteItem, WebSocketRouteItemWithoutEndpoint
-from .utils import parse_class_var_to_inject
+from .mcp import MCPTool
+from .utils import UseDepParamNameTransformer, parse_class_var_to_inject
 
 T = TypeVar('T', bound=Callable)
 RouterCls = TypeVar('RouterCls')
@@ -39,20 +42,20 @@ RouterCls = TypeVar('RouterCls')
 
 
 def get_use_result(cls: type[RouterCls]):
-    """获取controller的use_xxx配置
+    """收集 Controller 类上的 use_dep 依赖与 use_*_middleware 中间件记录。
 
-    Args:
-        cls (type[RouterCls]): _description_
-
-    Returns:
-        _type_: _description_
+    :param cls: Controller 类
+    :return: (依赖名到(类型注解, 依赖值)的字典, 中间件记录列表)
     """
     use_dep_dict = {}
     cls_anno: dict = cls.__dict__.get('__annotations__', {})
     use_middleware_records: list[UseMiddlewareRecord] = []
     for k, v in vars(cls).items():
         if use_dep_record_store.has(v):
-            use_dep_dict[k] = (cls_anno.get(k), v)
+            dep_return_type = inspect.get_annotations(
+                cast(params.Depends, v).dependency or (lambda: ...)
+            ).get('return', Any)
+            use_dep_dict[k] = (cls_anno.get(k) or dep_return_type, v)
         elif (
             isinstance(v, UseMiddlewareReturnValuePlaceholder)
             and (attr := getattr(v, PropNameConstant.USE_MIDDLEWARE))
@@ -68,17 +71,13 @@ def trans_endpoint(
     use_dep_dict: dict,
     use_middleware_records: list[UseMiddlewareRecord],
 ):
-    """
-    处理endpoint，添加use_dep依赖、替换self、替换websocket
+    """包装 endpoint：注入 use_dep 依赖、替换 self，并给 WebSocket 挂中间件。
 
-    :param instance: 被Controller装饰的类的实例
-    :type instance: Any
-    :param endpoint: endpoint
-    :type endpoint: Callable
-    :param use_dep_dict: use_dep_dict
-    :type use_dep_dict: dict
-    :param use_middleware_records: use_middleware_records
-    :type use_middleware_records: list[UseMiddlewareRecord]
+    :param instance: Controller 实例
+    :param endpoint: 原始视图函数
+    :param use_dep_dict: use_dep 依赖配置
+    :param use_middleware_records: 中间件记录
+    :return: 包装后的异步 endpoint
     """
     params: list[Parameter] = list(signature(endpoint).parameters.values())
     has_self = params[0].name == 'self' if params else False
@@ -87,13 +86,12 @@ def trans_endpoint(
 
     # add use_dep's deps
     for k, v in use_dep_dict.items():
-        req_name = f'{PropNameConstant.USE_DEP_PARAM_PREFIX_IN_ENDPOINT}_{k}'
         params.append(
             Parameter(
-                name=req_name,
+                name=UseDepParamNameTransformer.encode(k),
                 kind=Parameter.KEYWORD_ONLY,
-                annotation=v[0],
-                default=v[1],
+                # Depends 放 Annotated 且不给默认值：HTTP 照常注入，MCP 侧为必填参数
+                annotation=Annotated[v[0], v[1]],
             )
         )
     # replace endpoint
@@ -101,9 +99,8 @@ def trans_endpoint(
     @wraps(endpoint)
     async def new_endpoint(*args, **kwargs):
         for k, v in use_dep_dict.items():
-            req_name = f'{PropNameConstant.USE_DEP_PARAM_PREFIX_IN_ENDPOINT}_{k}'
-            setattr(instance, k, kwargs.pop(req_name))
-            kwargs.get(req_name)
+            setattr(instance, k, kwargs.pop(UseDepParamNameTransformer.encode(k)))
+            kwargs.get(UseDepParamNameTransformer.encode(k))
         for k, v in kwargs.items():
             if isinstance(v, FastAPIWebSocket):
                 for record in use_middleware_records:
@@ -111,8 +108,7 @@ def trans_endpoint(
         new_args = (instance, *args) if has_self else args
         if iscoroutinefunction(endpoint):
             return await endpoint(*new_args, **kwargs)
-        else:
-            return endpoint(*new_args, **kwargs)
+        return endpoint(*new_args, **kwargs)
 
     setattr(
         new_endpoint,
@@ -130,21 +126,14 @@ def resolve_endpoint(
     prefix: str,
     use_middleware_records: list[UseMiddlewareRecord],
 ):
-    """
-    处理endpoint，http中间件
+    """处理单个 endpoint：拼接路径、登记 HTTP 中间件并挂载到目标路由器。
 
-    :param anchor: 说明
-    :type anchor: APIRouter
-    :param api_route: 说明
-    :type api_route: EndpointRouteRecord
-    :param instance: 说明
-    :type instance: Any
-    :param use_deps_dict: 说明
-    :type use_deps_dict: dict
-    :param prefix: 说明
-    :type prefix: str
-    :param use_middleware_records: 说明
-    :type use_middleware_records: list[UseMiddlewareRecord]
+    :param anchor: 路由挂载的目标路由器
+    :param api_route: endpoint 路由记录
+    :param instance: Controller 实例
+    :param use_deps_dict: use_dep 依赖配置
+    :param prefix: 已累积的路径前缀
+    :param use_middleware_records: 中间件记录
     """
     path = prefix + api_route.record.path
     # http
@@ -169,18 +158,13 @@ def resolve_class_based_view(
     prefix: str,
     controller_id: int,
 ):
-    """
-    resolve_class_based_view
+    """解析 Controller 类（含嵌套 @Prefix），挂载路由并登记 HTTP 中间件任务。
 
-    :param anchor: 说明
-    :type anchor: APIRouter
-    :param route_record: 说明
-    :type route_record: PrefixRouteRecord[RouterCls]
-    :param prefix: 说明
-    :type prefix: str
-    :param controller_id: 说明
-    :type controller_id: str
-
+    :param anchor: 路由挂载的目标路由器
+    :param route_record: Controller 或 Prefix 块的路由记录
+    :param prefix: 上层累积的路径前缀
+    :param controller_id: 控制器类 id，作为 app_task_store 的任务键
+    :return: 类及嵌套 Prefix 中的 EndpointRouteRecord（已完成 self 替换与依赖注入包装）
     """
     cls: type[RouterCls] = route_record.cls
     use_deps_dict, use_middleware_records = get_use_result(cls)
@@ -188,6 +172,7 @@ def resolve_class_based_view(
         cls, parse_class_var_to_inject(cls)
     )
     new_prefix = prefix + route_record.prefix
+    route_records: list[EndpointRouteRecord] = []
 
     for v in vars(cls).values():
         if hasattr(v, PropNameConstant.CONTROLLER_ROUTE_RECORD) and (
@@ -202,16 +187,21 @@ def resolve_class_based_view(
                     new_prefix,
                     use_middleware_records,
                 )
+                route_records.append(attr)
             elif isinstance(attr, PrefixRouteRecord):
-                resolve_class_based_view(anchor, attr, new_prefix, controller_id)
+                sub_endpoint_records = resolve_class_based_view(
+                    anchor, attr, new_prefix, controller_id
+                )
+                route_records.extend(sub_endpoint_records)
     # add http middleware
     if use_middleware_records:
         app_task_store.add(
             controller_id,
-            lambda app: reduce(
+            lambda param: reduce(
                 lambda a, b: a + b, use_middleware_records
-            ).add_http_middleware(app),
+            ).add_http_middleware(param.app),
         )
+    return route_records
 
 
 class Controller(APIRouter):
@@ -237,6 +227,9 @@ class Controller(APIRouter):
         generate_unique_id_function: Callable[[APIRoute], str] = Default(
             generate_unique_id
         ),
+        strict_content_type: bool | DefaultPlaceholder = Default(True),
+        max_body_size: int | None = None,
+        form_limits: Any = None,
     ):
         super().__init__(
             prefix=prefix,
@@ -256,11 +249,18 @@ class Controller(APIRouter):
             deprecated=deprecated,
             include_in_schema=include_in_schema,
             generate_unique_id_function=generate_unique_id_function,
+            strict_content_type=cast(bool, strict_content_type),
+            max_body_size=max_body_size,
+            form_limits=form_limits,
         )
 
     def __call__(self, cls: type[RouterCls]) -> type[RouterCls]:
-        resolve_class_based_view(self, PrefixRouteRecord(cls, self.prefix), '', id(cls))
-        app_task_store.add(id(cls), lambda app: app.include_router(self))
+        controller_id = id(cls)
+        route_records = resolve_class_based_view(
+            self, PrefixRouteRecord(cls, self.prefix), '', controller_id
+        )
+        app_task_store.add(controller_id, lambda param: param.app.include_router(self))
+        MCPTool.bind_from_controller_records(controller_id, route_records)
         return cls
 
     def __getattribute__(self, k: str):
@@ -271,15 +271,30 @@ class Controller(APIRouter):
                 def wrapper(endpoint):
                     # @Controller(...).websocket(...)  @Controller(...).websocket_route(...)
                     if k in ['websocket', 'websocket_route']:
-                        WebSocketRouteItem(endpoint, *args, **kwds).mount_to(self)
+                        r = EndpointRouteRecord(
+                            record=WebSocketRouteItem(endpoint, *args, **kwds),
+                            category='WebSocket',
+                        )
+                        setattr(endpoint, PropNameConstant.CONTROLLER_ROUTE_RECORD, r)
+                        r.record.mount_to(self)
                     elif k == 'api_route':
-                        BaseHttpRouteItem(endpoint, *args, **kwds).mount_to(self)
+                        r = EndpointRouteRecord(
+                            record=BaseHttpRouteItem(endpoint, *args, **kwds),
+                            category='ClassControllerSingleEndpoint',
+                        )
+                        setattr(endpoint, PropNameConstant.CONTROLLER_ROUTE_RECORD, r)
+                        r.record.mount_to(self)
                     else:
-                        BaseHttpRouteItem(
-                            endpoint, methods=[k], *args, **kwds
-                        ).mount_to(self)
+                        r = EndpointRouteRecord(
+                            record=BaseHttpRouteItem(
+                                endpoint, methods=[k], *args, **kwds
+                            ),
+                            category='ClassControllerSingleEndpoint',
+                        )
+                        setattr(endpoint, PropNameConstant.CONTROLLER_ROUTE_RECORD, r)
+                        r.record.mount_to(self)
                     app_task_store.add(
-                        id(endpoint), lambda app: app.include_router(self)
+                        id(endpoint), lambda param: param.app.include_router(self)
                     )
                     return endpoint
 
@@ -294,14 +309,21 @@ class Controller(APIRouter):
 
 class Req(BaseHttpRouteItemWithoutEndpoint):
     def __call__(self, endpoint: T) -> T:
-        route_item = BaseHttpRouteItem(endpoint=endpoint, **self.dict).format_methods()
-        # 顶层
-        if len(endpoint.__qualname__.split('.')) == 1:
-            app_task_store.add(id(endpoint), lambda app: route_item.mount_to(app))
-        else:
-            # 作为Controller的方法
-            route_record = EndpointRouteRecord(route_item)
-            setattr(endpoint, PropNameConstant.CONTROLLER_ROUTE_RECORD, route_record)
+        is_top_level_endpoint = len(endpoint.__qualname__.split('.')) == 1
+        route_record = EndpointRouteRecord(
+            record=BaseHttpRouteItem(endpoint=endpoint, **self.dict).format_methods(),
+            category=(
+                'TopLevelEndpoint'
+                if is_top_level_endpoint
+                else 'ClassControllerNormalEndpoint'
+            ),
+        )
+        setattr(endpoint, PropNameConstant.CONTROLLER_ROUTE_RECORD, route_record)
+        if is_top_level_endpoint:
+            app_task_store.add(
+                id(endpoint), lambda param: route_record.record.mount_to(param.app)
+            )
+
         return endpoint
 
 
@@ -347,14 +369,16 @@ class Options(SM):
 
 class WebSocket(WebSocketRouteItemWithoutEndpoint):
     def __call__(self, endpoint: T) -> T:
-        route_item = WebSocketRouteItem(endpoint=endpoint, **self.dict)
-        # 顶层
-        if len(endpoint.__qualname__.split('.')) == 1:
-            app_task_store.add(id(endpoint), lambda app: route_item.mount_to(app))
-        else:
-            # 作为Controller的方法
-            route_record = EndpointRouteRecord(route_item)
-            setattr(endpoint, PropNameConstant.CONTROLLER_ROUTE_RECORD, route_record)
+        is_top_level_endpoint = len(endpoint.__qualname__.split('.')) == 1
+        route_record = EndpointRouteRecord(
+            record=WebSocketRouteItem(endpoint=endpoint, **self.dict),
+            category='WebSocket',
+        )
+        setattr(endpoint, PropNameConstant.CONTROLLER_ROUTE_RECORD, route_record)
+        if is_top_level_endpoint:
+            app_task_store.add(
+                id(endpoint), lambda param: route_record.record.mount_to(param.app)
+            )
         return endpoint
 
 

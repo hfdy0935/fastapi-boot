@@ -34,5 +34,8 @@ class BookService:
     def get_book(self, name: str):
         return self.books.get(name)
 
+    def get_all_books(self):
+        return list(self.books.values())
+
     def get_book_cnt(self):
         return len(self.books)

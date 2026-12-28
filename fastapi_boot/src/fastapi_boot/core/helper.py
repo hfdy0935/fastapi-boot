@@ -1,7 +1,10 @@
 from collections.abc import Callable, Coroutine
-from typing import Any, Protocol, TypeVar, ParamSpec
+from typing import Any, Literal, Protocol, TypeVar, ParamSpec
 from fastapi import Depends, FastAPI, Request, Response, WebSocket
+from fastmcp import FastMCP
+
 from .const import (
+    APPTaskParams,
     PropNameConstant,
     UseMiddlewareReturnValuePlaceholder,
     dep_store,
@@ -14,7 +17,10 @@ T = TypeVar('T')
 
 
 def use_dep(
-    dependency: Callable[..., T | Coroutine[Any, Any, T]] | None, use_cache: bool = True
+    dependency: Callable[..., T | Coroutine[Any, Any, T]] | None,
+    use_cache: bool = True,
+    scope: Literal['function', 'request', 'lifespan'] | None = None,
+    max_concurrency: int | None = None,
 ) -> T:
     """作为类变量，用于给Controller中所有直接endpoint添加依赖参数，效果等同于FastAPI的Depends
 
@@ -32,8 +38,17 @@ def use_dep(
             return self.ua
 
     ```
+
+    :param use_cache: 同一请求内是否缓存依赖结果，默认 True
+    :param scope: 依赖生命周期，同 FastAPI Depends；lifespan 时 use_cache 必须为 True
+    :param max_concurrency: 该依赖最多并发执行次数
     """
-    value: T = Depends(dependency=dependency, use_cache=use_cache)
+    value: T = Depends(
+        dependency=dependency,
+        use_cache=use_cache,
+        scope=scope,
+        max_concurrency=max_concurrency,
+    )
     use_dep_record_store.add(value)
     return value
 
@@ -170,12 +185,14 @@ class DispatchCls(Protocol):
 def provide_app(
     app: FastAPI | None = None,
     controllers: list[Any] = [],
+    mcp: FastMCP | None = None,
 ) -> FastAPI:
     """启动入口
 
     Args:
         app (FastAPI): FastAPi实例.
         controllers (list[Any], optional): scan_mode关闭时需手动导入Controller，可以传到这里，防止未使用被代码格式化工具移除. Defaults to [].
+        mcp (FastMCP | None, optional): FastMCP实例，用于挂载MCP工具。Defaults to None.
     Raises:
         e: _description_
 
@@ -184,8 +201,9 @@ def provide_app(
     """
     app = app or FastAPI()
     # emit controller tasks
+    app_task_param = APPTaskParams(app=app, mcp=mcp)
     for controller in controllers:
-        app_task_store.emit(id(controller), app)
+        app_task_store.emit(id(controller), app_task_param)
     return app
 
 

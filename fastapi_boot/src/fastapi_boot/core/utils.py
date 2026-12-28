@@ -1,5 +1,7 @@
 from typing import Any, TypeVar
 
+from .const import PropNameConstant
+
 T = TypeVar('T')
 
 
@@ -12,3 +14,15 @@ def parse_class_var_to_inject(cls: type[T]) -> dict[str, tuple[type, Any]]:
     return {
         name: anno for name, anno in annotations_vars.items() if name not in dict_vars
     }
+
+
+class UseDepParamNameTransformer:
+    @classmethod
+    def encode(cls, name: str):
+        return f'{PropNameConstant.USE_DEP_PARAM_PREFIX_IN_ENDPOINT}_{name}'
+
+    @classmethod
+    def decode(cls, name: str):
+        return name.removeprefix(
+            f'{PropNameConstant.USE_DEP_PARAM_PREFIX_IN_ENDPOINT}_'
+        )

@@ -6,7 +6,7 @@ from http import HTTPMethod
 from typing import Any, Generic, Literal, Self, TypeVar
 
 from fastapi import APIRouter, FastAPI, Response, Request, WebSocket
-from fastapi.datastructures import Default
+from fastapi.datastructures import Default, DefaultPlaceholder
 from fastapi.params import Depends
 from fastapi.responses import JSONResponse
 from fastapi.routing import APIRoute
@@ -63,6 +63,11 @@ class SpecificHttpRouteItemWithoutEndpointAndMethods:
     generate_unique_id_function: Any = field(
         default_factory=lambda: Default(generate_unique_id)
     )
+    strict_content_type: bool | DefaultPlaceholder = field(
+        default_factory=lambda: Default(True)
+    )
+    max_body_size: int | None = None
+    form_limits: Any = None
 
     @property
     def dict(self: 'SpecificHttpRouteItemWithoutEndpointAndMethods'):
@@ -112,6 +117,11 @@ class BaseHttpRouteItem:
     generate_unique_id_function: Callable[[APIRoute], str] = field(
         default_factory=lambda: Default(generate_unique_id)
     )
+    strict_content_type: bool | DefaultPlaceholder = field(
+        default_factory=lambda: Default(True)
+    )
+    max_body_size: int | None = None
+    form_limits: Any = None
 
     def format_methods(self):
         self.methods = [
@@ -171,6 +181,14 @@ class WebSocketRouteItem:
 @dataclass
 class EndpointRouteRecord:
     record: BaseHttpRouteItem | WebSocketRouteItem
+    category: Literal[
+        'ClassControllerNormalEndpoint',
+        'TopLevelEndpoint',
+        'ClassControllerSingleEndpoint',
+        'WebSocket',
+    ] = 'ClassControllerNormalEndpoint'
+    is_mcp_tool: bool = False
+    mcp_tool_params: dict = field(default_factory=dict)
 
 
 @dataclass

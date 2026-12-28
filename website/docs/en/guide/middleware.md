@@ -1,12 +1,12 @@
 # Middleware
 
-Middleware declared on a `Controller` or `@Prefix` block only applies to routes **defined directly on that layer**.
+Declare middleware on a `Controller` or `@Prefix` block and it applies only to **routes defined directly on that layer**. Both HTTP and WebSocket middleware are supported, with signatures matching FastAPI.
 
-> Examples in this chapter omit the `provide_app` assembly; all Controllers must be registered there. See [Getting Started](/en/guide/#minimal-example).
+> Examples omit `provide_app` assembly; all Controllers must be registered there. See [Getting Started](/en/guide/#minimal-example).
 
-## HTTP Middleware
+## HTTP middleware
 
-The signature matches native Starlette / FastAPI middleware and must be an async function:
+It must be an async function:
 
 ```python
 from collections.abc import Callable
@@ -15,43 +15,38 @@ from fastapi_boot.core import Controller, Get, use_http_middleware
 
 
 async def log_middleware(request: Request, call_next: Callable):
-    print('before request:', request.url.path)
+    print('before:', request.url.path)
     response = await call_next(request)
-    print('after request:', response.status_code)
+    print('after:', response.status_code)
     return response
 
 
 @Controller('/middleware')
 class MiddlewareController:
-    _ = use_http_middleware(log_middleware)  # the value is just a placeholder; the attribute name is arbitrary
+    _ = use_http_middleware(log_middleware)  # return value is just a placeholder; the attribute name is arbitrary
 
     @Get()
     def ping(self):
         return 'ok'
 ```
 
-### Execution Order
+### Execution order: onion model
 
-With multiple middleware, the onion model applies: **later arguments wrap the outer layers**:
+With multiple middleware, **later arguments are outer**:
 
-```python
-use_http_middleware(m1, m2)
-# m2 before → m1 before → endpoint → m1 after → m2 after
+```text
+request → m2 before → m1 before → endpoint → m1 after → m2 after → response
 ```
 
-WebSocket middleware order follows the same rule.
+### Relation to native middleware
 
-### Relationship to Native Middleware
+|                  | Native middleware                             | `use_http_middleware`                          |
+| ---------------- | --------------------------------------------- | ---------------------------------------------- |
+| Scope            | Whole app; even unmatched requests like 404 pass through | Only endpoints declared for this layer        |
+| Declaration      | `app.add_middleware`                          | Class attribute                                 |
+| Timing           | Needs the app first                           | Written as a class attribute; mounted in `provide_app` |
 
-`use_http_middleware` is built on `app.middleware('http')`, with identical signature, execution position, and onion order. The only differences are scope and registration:
-
-|                        | Native middleware                                  | `use_http_middleware`                                          |
-| ---------------------- | ------------------------------------------------- | -------------------------------------------------------------- |
-| Scope                  | The whole app; every request including 404 passes | Only endpoints defined directly on this layer (matched by url + method) |
-| Declaration            | `app.middleware(...)` / `add_middleware`          | Class attribute                                                |
-| Registration timing    | Needs an existing, not-yet-started `app`          | Written as a class attribute; mounted uniformly in `provide_app` |
-
-Global middleware (CORS, GZip, etc.) is still added to the app returned by `provide_app`, and both can coexist:
+Global concerns (CORS, GZip, general access logs) go directly on the app returned by `provide_app`; the two coexist without conflict:
 
 ```python
 from fastapi.middleware.cors import CORSMiddleware
@@ -61,9 +56,9 @@ app = provide_app(controllers=[MiddlewareController])
 app.add_middleware(CORSMiddleware, allow_origins=['*'])
 ```
 
-## WebSocket Middleware
+## WebSocket middleware
 
-The signature is `(websocket, call_next)`, and `only_message` controls which events are intercepted:
+The signature is `(websocket, call_next)`; `only_message` selects which events are intercepted:
 
 ```python
 from collections.abc import Callable, Coroutine
@@ -74,7 +69,7 @@ from fastapi_boot.core import Controller, WS, use_ws_middleware
 async def auth_middleware(
     websocket: WebSocket, call_next: Callable[[WebSocket], Coroutine]
 ):
-    print('validate before message send')
+    print('check before message send')
     await call_next(websocket)
     print('after message send')
 
@@ -91,14 +86,16 @@ class ChatController:
             await websocket.send_json(data)
 ```
 
-| `only_message`    | Events entering the middleware                                                        |
-| ----------------- | ------------------------------------------------------------------------------------- |
-| `False` (default) | All events: connect (`accept`), send message, disconnect (`close`), etc.              |
-| `True`            | Only when sending a message; `accept`, `close`, etc. pass through directly           |
+| `only_message`    | Events entering the middleware                                                          |
+| ----------------- | --------------------------------------------------------------------------------------- |
+| `False` (default)  | All events: connect (`accept`), send message, disconnect (`close`)                      |
+| `True`            | Only message sending; `accept` and `close` pass through directly                       |
 
-## Scope
+> WS middleware wraps only the **send direction** (frames the server emits); inbound `receive_*` messages are not intercepted — handle inbound validation inside the endpoint loop. Parameterized WS routes are unaffected by the HTTP matching limitation below.
 
-Middleware only applies to endpoints **defined directly on the declaring class**, and is isolated per layer just like `use_dep`:
+## Layer scope
+
+Middleware applies only to endpoints **defined directly on the declaring class**, with the same layer isolation as `use_dep`:
 
 ```python
 from collections.abc import Callable
@@ -116,7 +113,7 @@ async def check_role(request: Request, call_next: Callable):
 
 @Controller('/admin')
 class AdminController:
-    _ = use_http_middleware(check_token)   # only intercepts endpoints defined on this layer
+    _ = use_http_middleware(check_token)   # only routes defined directly on this layer
 
     @Get('/public')
     def public(self):
@@ -124,25 +121,39 @@ class AdminController:
 
     @Prefix('/secure')
     class Secure:
-        _ = use_http_middleware(check_role)  # only intercepts endpoints inside this block
+        _ = use_http_middleware(check_role)  # only routes inside this block
 
         @Get('/data')
         def data(self):
             return 'secret'
 ```
 
-`/admin/public` passes only through `check_token`, while `/admin/secure/data` passes only through `check_role`. Middleware on the outer Controller never enters a `@Prefix` block, and block-level middleware never affects outer or deeper blocks; redeclare on the corresponding layer when needed.
+`/admin/public` passes only through `check_token`, and `/admin/secure/data` only through `check_role`. Declare once per layer and pass multiple functions together where possible.
 
-Declaring `use_http_middleware` multiple times on the same layer applies all of them to every endpoint on that layer, equivalent to passing them all at once, so one declaration per layer is recommended.
+## Matching rules
 
-## Matching Rules
+Layer HTTP middleware matches by **final path + request method** exactly, regardless of which Controller owns the route. Three details:
 
-Matching considers only the **final path + request method**, not which Controller owns the route: if two Controllers (or a Controller and a `@Prefix` block) produce the same url + method, both sets of middleware apply. You are therefore responsible for keeping a given url + method defined in only one place.
+1. **Routes with path parameters currently do not match (known limitation).** For a route like `/user/{name}`, a request to `/user/abc` does not match, and the middleware is silently skipped (the route itself works normally); static paths (e.g. `/user/all`) work.
 
-Middleware inside a sub-application (`mount`) matches against the sub-app's internal path; the mount prefix does not affect matching. See [Sub-applications](/en/guide/subapp).
+   Workaround: use native `dependencies=[Depends(...)]` for parameterized routes, or register global middleware on the app and decide by path yourself. Tracked in [Known limitations](/en/guide/#known-limitations-and-open-issues).
 
-## Next Steps
+2. **Duplicate `url + method` stacks both sides.** When two blocks resolve to the same path, both middleware sets execute. Keep each path + method declared in only one place.
 
-- [Common Dependencies](/en/guide/common-dependency): the same per-layer isolation rules as middleware
-- [Sub-applications](/en/guide/subapp): mounting multiple apps and sharing dependencies
-- [All API](/en/api/#middleware): `use_http_middleware` and `use_ws_middleware` parameters
+3. **Sub-applications match on internal paths.** For sub-apps mounted via `app.mount`, the mount prefix is stripped before matching, so static paths are unaffected; the dynamic-path limitation applies equally.
+
+> Query strings are not part of matching. WebSocket middleware works per connection, and parameterized WS routes work fine.
+
+## Best practices
+
+1. **Use native `app.add_middleware` for global concerns** (CORS, compression, request IDs); use `use_http_middleware` only for business-domain/layer-isolated logic.
+2. Declare once per layer and pass all functions together; remember the onion order (later arguments are outer).
+3. Prefer `use_dep` or native `dependencies` for auth (dependency injection and OpenAPI annotations); use middleware only when you must rewrite request/response (logging, tracing, unified response envelopes).
+4. WebSocket connection auth is usually done before `accept()` or via `dependencies`; use `only_message=True` for message handling.
+5. Keep paths unique to avoid double execution from duplicate `url + method`.
+
+## Next steps
+
+- [Shared Dependencies](/en/guide/common-dependency): the same layer isolation rules
+- [Sub-applications](/en/guide/subapp): multi-app mounting and path matching
+- [All API](/en/api/#middleware): `use_http_middleware` and `use_ws_middleware` reference
