@@ -25,6 +25,7 @@
 - ✅ **践行`IOC`、`DI`、`AOP`**，开发更高效。
 - 🌈**公共依赖提取**，结合多层`CBV`，避免`endpoint`中大量的`Depends`。
 - 🔨**丰富的工具**，生命周期、异常处理、中间件、`tortoise`工具。
+- 🤖**按需暴露 MCP 工具**，普通 HTTP 接口叠加 `@MCPTool()` 即可同时服务 AI 客户端（基于 FastMCP）。
 
 ## 1. 快速开始
 
@@ -34,6 +35,9 @@
 pip install fastapi-boot
 # 或者使用uv
 uv add fastapi-boot
+
+# 可选：启用 MCP 工具能力（FastMCP）
+pip install "fastapi-boot[mcp]"
 ```
 
 ### 1.2 和FastAPI比较
@@ -144,6 +148,7 @@ from fastapi_boot.core import (
     Controller,
     Delete,
     Get,
+    MCPTool,
     Head,
     Options,
     Patch,
@@ -158,3 +163,30 @@ from fastapi_boot.core import (
 # tortoise工具
 from fastapi_boot.tortoise_util import Sql, Select, Update, Insert, Delete as SqlDelete
 ```
+
+## 3. MCP 工具（把接口暴露给 AI）
+
+安装可选依赖后，在普通接口上叠加 `@MCPTool()`，同一个函数即可同时作为 HTTP 接口和 [MCP](https://modelcontextprotocol.io/) 工具，底层基于 FastAPI 官方集成的 FastMCP，无需重复编写函数：
+
+```py
+from fastapi_boot.core import Controller, Get, MCPTool, provide_app
+
+
+@Controller('/book')
+class BookController:
+    # @MCPTool() 必须叠在 @Get()/@Post() 等路由装饰器外层
+    @MCPTool(description='获取所有图书')
+    @Get('/all')
+    def get_all_books(self):
+        return [{'name': '...'}]
+
+
+app = provide_app(controllers=[BookController])
+```
+
+- MCP 端点默认为 `/mcp`（挂载的子应用为 `/app1/mcp`），可用 `fastmcp list http://127.0.0.1:8000/mcp` 直接验证。
+- 工具名默认取函数名，入参 JSON Schema 由函数签名自动生成，docstring 即工具描述；支持 `name`、`description`、`tags`、`timeout`、`auth` 等参数。
+- 支持类方法、嵌套 `Prefix`、链式与裸装饰的顶层函数（顶层函数需加入 `provide_app(controllers=[...])`）；WebSocket 接口不会注册为工具。
+- MCP 调用不经过 FastAPI 依赖解析，公网暴露时鉴权请使用 `app.mcp(auth=...)`。
+
+完整指南：[MCP 工具（中文）](https://hfdy0935.github.io/fastapi-boot/zh/guide/mcp) · [English](https://hfdy0935.github.io/fastapi-boot/en/guide/mcp)
