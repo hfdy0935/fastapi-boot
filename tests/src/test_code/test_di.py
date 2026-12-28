@@ -2,7 +2,7 @@ from httpx import AsyncClient
 import pytest
 
 
-@pytest.mark.anyio
+@pytest.mark.asyncio
 async def test_book_cnt(test_app1_async_client: AsyncClient):
     # get cnt
     resp = await test_app1_async_client.get('/book/cnt')

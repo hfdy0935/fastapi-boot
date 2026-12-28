@@ -5,21 +5,22 @@ description = "FastAPI tools"
 readme = "README.md"
 authors = [{ name = "hfdy", email = "hfdy09354121794@gmail.com" }]
 requires-python = ">=3.11"
-dependencies = ["fastapi>=0.125.0", "pydantic>=2.12.5", "uvicorn>=0.38.0"]
+dependencies = ["fastapi>=0.169.1", "pydantic>=2.14.4", "uvicorn>=0.58.0"]
 
 
 [build-system]
-requires = ["uv_build>=0.9.18,<0.10.0"]
+requires = ["uv_build>=0.14.0,<0.15.0"]
 build-backend = "uv_build"
 
 [project.scripts]
 fastapi-boot = "fastapi_boot.cli.cli:main"
 
 [project.optional-dependencies]
-db = ["tortoise-orm<=0.24.1"]
-db-mysql = ["aiomysql>=0.3.2", "tortoise-orm<=0.24.1"]
-db-postgresql = ["asyncpg>=0.31.0", "tortoise-orm<=0.24.1"]
-db-all = ["aiomysql>=0.3.2", "asyncpg>=0.31.0", "tortoise-orm<=0.24.1"]
+db = ["tortoise-orm>=1.2.0,<2"]
+db-mysql = ["aiomysql>=0.3.2", "tortoise-orm>=1.2.0,<2"]
+db-postgresql = ["asyncpg>=0.32.0", "tortoise-orm>=1.2.0,<2"]
+db-all = ["aiomysql>=0.3.2", "asyncpg>=0.32.0", "tortoise-orm>=1.2.0,<2"]
+mcp = ["fastmcp>=4.2.11"]
 
 [project.urls]
 Homepage = "https://github.com/hfdy0935/fastapi-boot"

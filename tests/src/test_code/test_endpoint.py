@@ -16,7 +16,7 @@ def test_cbv(test_app1_client: TestClient):
     assert resp.json() == {'code': 0, 'msg': 'cbv_prefix_post'}
 
 
-@pytest.mark.anyio
+@pytest.mark.asyncio
 async def test_fbv(test_app1_async_client: AsyncClient):
     resp: Response = await test_app1_async_client.put('/fbv')
     assert resp.status_code == 200

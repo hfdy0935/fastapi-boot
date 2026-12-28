@@ -5,7 +5,7 @@ import pytest
 from src.test_project.shared import MiddlewareCounter
 
 
-@pytest.mark.anyio
+@pytest.mark.asyncio
 async def test_middleware_local(
     test_app1_client: TestClient, test_app1_async_client: AsyncClient
 ):

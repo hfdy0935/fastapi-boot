@@ -2,7 +2,7 @@ from httpx import AsyncClient
 import pytest
 
 
-@pytest.mark.anyio
+@pytest.mark.asyncio
 async def test_middleware_tortoise_utils(test_app1_async_client: AsyncClient):
     # clear
     resp = await test_app1_async_client.delete('/user/all')

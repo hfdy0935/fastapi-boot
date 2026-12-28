@@ -2,7 +2,7 @@ from httpx import AsyncClient
 import pytest
 
 
-@pytest.mark.anyio
+@pytest.mark.asyncio
 async def test_middleware_subapp(
     test_app1_async_client: AsyncClient, test_app2_async_client: AsyncClient
 ):
