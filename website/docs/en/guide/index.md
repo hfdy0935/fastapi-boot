@@ -31,38 +31,6 @@ pip install "fastapi-boot[mcp]"
 pip install "fastapi-boot[db]"
 ```
 
-## Core mental model: collect first, mount later
-
-One thread to the whole library: **decorators only record declarations; `provide_app` performs the actual mounting.**
-
-```text
-Writing code (import time)            Starting the app (provide_app)
-──────────────────────────            ──────────────────────────────
-@Get / @Controller                    Mount routes, dependencies,
-@use_dep / middleware / @MCPTool   middleware and MCP tools
-        │                                    │
-        └──── records (never touches FastAPI) ──► standard FastAPI instance
-```
-
-Therefore:
-
-1. Decorators do not register routes immediately; they only record configuration.
-2. `provide_app(controllers=[...])` mounts everything in one pass.
-3. **Every view you use must be listed in `controllers`**, otherwise it stays inactive.
-
-This lets Controllers live in arbitrary modules and be assembled centrally, similar to the Spring/NestJS scan-and-assemble idea.
-
-### What happens to one request
-
-```text
-HTTP request
-  → route matching
-  → global / layer middleware (onion model)
-  → FastAPI dependency resolution (use_dep runs here)
-  → Controller method
-  → response serialization (native FastAPI)
-```
-
 ## Minimal example
 
 Create `main.py`:
@@ -110,28 +78,39 @@ Resulting endpoints: `GET /r1`, `GET /r2`, `GET /r3/1`, `POST /r3/2`.
 
 Open `http://127.0.0.1:8000/docs` for the auto-generated docs.
 
-## Choosing a view style
+## Core mental model: collect first, mount later
 
-| Style                                  | Route prefix              | Holds instance state | Best for                          |
-| -------------------------------------- | ------------------------- | -------------------- | --------------------------------- |
-| `@Get('/x')` on a module-level function | none                      | No                   | Standalone utility endpoints      |
-| `@Controller('/api').get('/x')`         | that instance's prefix    | No                   | One endpoint needing prefix/MCP   |
-| `@Controller('/user')` on a class       | class prefix, nestable    | Yes (one instance, shared by all requests) | Groups of endpoints, recommended  |
+Now that you've seen the example, here is the mechanism behind it. One thread to the whole library: **decorators only record declarations; `provide_app` performs the actual mounting.**
 
-Guidance:
+```text
+Writing code (import time)            Starting the app (provide_app)
+──────────────────────────            ──────────────────────────────
+@Get / @Controller                    Mount routes, dependencies,
+@use_dep / middleware / @MCPTool   middleware and MCP tools
+        │                                    │
+        └──── records (never touches FastAPI) ──► standard FastAPI instance
+```
 
-- Use **one `@Controller` class per business module**; put the prefix on the class and let methods own their paths.
-- Top-level and chained styles suit stateless lightweight endpoints and single-endpoint MCP exposure.
-- Mix all three; split services with `app.mount` when needed (see [Sub-applications](/en/guide/subapp)).
+Therefore:
 
-## Important path-prefix convention
+1. Decorators do not register routes immediately; they only record configuration.
+2. `provide_app(controllers=[...])` mounts everything in one pass.
+3. **Every view you use must be listed in `controllers`**, otherwise it stays inactive.
 
-- **Keep the `Controller` prefix to one path segment**, e.g. `/user`, `/book` — this is the shape used throughout the examples and works correctly.
-- For deeper paths (e.g. `/admin/v1/...`), use `@Prefix('/v1')`; **do not** write a multi-segment prefix on `Controller('/admin/v1')`, because the current implementation duplicates the path.
-- Do not end a prefix with `/`.
-- The chained form `@Controller('/a/b').get('/x')` is not affected, but for consistency prefer "single-segment Controller prefix + `@Prefix`".
+This lets Controllers live in arbitrary modules and be assembled centrally, similar to the Spring/NestJS scan-and-assemble idea.
 
-See [Path assembly rules and verified edge cases](/en/guide/routing#path-assembly-rules-and-verified-edge-cases) for the full matrix.
+### What happens to one request
+
+```text
+HTTP request
+  → route matching
+  → global / layer middleware (onion model)
+  → FastAPI dependency resolution (use_dep runs here)
+  → Controller method
+  → response serialization (native FastAPI)
+```
+
+For the optional `app`, `controllers` and `mcp` parameters of `provide_app`, plus its implementation principle and boundaries, see [provide_app](/en/api/application/provide-app).
 
 ## Scaffolding with the CLI
 
@@ -158,28 +137,9 @@ Generated layout:
 
 Run `python main.py` from the project root. The command exits with an error if `main.py` or the same-named Controller file already exists.
 
-## Best practices
-
-1. Organize Controllers by business module (`controller/user.py`, `controller/order.py`), one class per module, and register them centrally in `provide_app(controllers=[...])`.
-2. Keep an explicit `controllers` list rather than relying on implicit scanning.
-3. Use native FastAPI for cross-cutting concerns (CORS, GZip, lifespan, exception handlers) on the returned app; reserve `use_http_middleware` / `use_dep` for layer-scoped logic.
-4. Use `use_dep` for request-context values and `@Injectable` for business singletons — see [Dependency Injection](/en/guide/dependency-injection) and [Shared Dependencies](/en/guide/common-dependency).
-
-## Known limitations and open issues
-
-The following issues remain in the current version. Some are inherent to FastAPI/FastMCP upstream and affect the official integration as well:
-
-1. **Multi-segment Controller prefixes duplicate the path** (`Controller('/a/b')` + `/x` yields `/a/b/b/x`). Use a single-segment prefix with nested `@Prefix`, or the chained form. See [routing edge cases](/en/guide/routing#path-assembly-rules-and-verified-edge-cases).
-2. **`MCPTool` must use parentheses and sit outside the route decorator**; otherwise it warns `invalid MCP decorator usage` and no tool is registered. Top-level functions (chained or bare `@Get`) must also be listed in `provide_app(controllers=[...])`. See [MCP limitations](/en/guide/mcp#top-level-functions-and-websocket-limitations).
-3. **MCP tool calls do not go through FastAPI dependency resolution**: parameterized `use_dep` (`Path`/`Query`/`Request`) does not run on MCP and degrades to client-supplied arguments. The official FastAPI MCP integration has the same boundary.
-4. **FastMCP masks tool error details** by default; clients see a generic error while full traces stay in server logs.
-5. **Layer HTTP middleware does not apply to parameterized routes** such as `/user/{name}` (routing itself works). Use native `dependencies` or global middleware. See [matching rules](/en/guide/middleware#matching-rules).
-6. **MCP has no authentication by default**: for public deployment use `app.mcp(auth=...)` and similar FastMCP auth.
-7. **Async endpoints reading `self.<use_dep>` have a concurrency window**: the Controller is one shared instance; reading only after the first `await` may see another request's value. Capture it into a local variable before the first `await`, or use a native `Depends` parameter. See [concurrency note](/en/guide/common-dependency#concurrency-on-the-shared-instance).
-
 ## Next steps
 
-- [Routing & Views](/en/guide/routing): declaration styles, parameters, `@Prefix`, WebSocket, path edge cases
+- [Routing & Views](/en/guide/routing): declaration styles and view selection, parameters, `@Prefix`, WebSocket, path edge cases
 - [Dependency Injection](/en/guide/dependency-injection): `@Injectable`, `@Bean`, `inject`, attribute injection
 - [Shared Dependencies](/en/guide/common-dependency): `use_dep` and layer isolation
 - [Middleware](/en/guide/middleware): HTTP / WebSocket middleware

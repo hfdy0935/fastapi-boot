@@ -1,0 +1,132 @@
+import { ExampleBrowser } from '../../../components/ExampleBrowser';
+
+# Tortoise 工具
+
+`fastapi_boot.tortoise_utils` 基于 Tortoise ORM 提供声明式原生 SQL：SQL 写在装饰器参数里，业务值走参数化绑定，可装饰函数/方法，也可直接调用。
+
+## 安装与初始化
+
+```bash
+pip install "fastapi-boot[db]"            # SQLite
+pip install "fastapi-boot[db-mysql]"      # MySQL
+pip install "fastapi-boot[db-postgresql]" # PostgreSQL
+pip install "fastapi-boot[db-all]"       # 全部
+```
+
+`Sql` 系列依赖已初始化的 Tortoise 连接。`RegisterTortoise` 是异步上下文管理器，在 `FastAPI(lifespan=...)` 的 lifespan 中 `async with` 进入即可完成初始化与关闭。多数据库时给 `Sql` / `Select` 传 `connection_name`（默认 `default`）。
+
+## 示例项目
+
+最小示例的结构：根目录只有 `main.py`（创建应用并注册 `RegisterTortoise` lifespan）与 `src/` 目录，其余代码都在 `src/` 下：
+
+- `main.py`：创建 `RegisterTortoise`，用 `@asynccontextmanager` 定义 lifespan 在其中 `async with _register: yield`，再通过 `provide_app(FastAPI(lifespan=lifespan), controllers=[UserController])` 组装应用；末尾用 `if __name__ == '__main__': uvicorn.run('main:app', reload=True)` 启动，在根目录执行 `python main.py`（或 `uvicorn main:app`）即可运行。
+- `src/config.py`：数据库连接与模型模块配置。
+- `src/model.py`：`User` 模型（`Meta.table = 'user'`）。
+- `src/schema.py`：`UserVO` / `UserDTO`。
+- `src/dao.py`：三种写法都在这里——`UserDao` 的装饰方法、顶层函数 `query_older_than`、`UserDao.find_by_name` 的直接调用。
+- `src/service.py`：`UserService`，通过类属性注入 `UserDao`。
+- `src/controller.py`：`UserController`，调用 `UserService`。
+
+下面的目录与代码区可以查看完整源码：
+
+<ExampleBrowser lang="zh" project="tortoise" hideDebug hideGithub />
+
+## 用法
+
+`Sql` / `Select` / `Insert` / `Update` / `Delete` 都支持三种写法，示例项目里都有对应代码：
+
+- **装饰 DAO 方法**：`src/dao.py` 中的 `UserDao`，配合 `@Injectable` 注入到 Service（推荐）
+- **顶层函数装饰器**：`src/dao.py` 中的 `query_older_than`，普通函数同样可用，只是没有 `self`
+- **直接调用**：`src/dao.py` 中 `UserDao.find_by_name`，`Select(...).fill(...).execute(期望类型, 参数...)`
+
+各装饰器的参数与返回值见下方「返回值」及 API 页。
+
+## 占位符表达式
+
+SQL 里的 `{...}` 是占位符，值的来源有两种：
+
+- `fill(...)`：直接字符串替换，不做转义；建议只用于表名等固定结构，避免传用户输入，因为会被原样拼进 SQL，有[SQL 注入](https://owasp.org/www-community/attacks/SQL_Injection)风险。
+- 函数/方法参数或 `execute(...)` 关键字参数：以**函数/方法参数（包括 `self`）**为命名空间按 Python 表达式求值，结果作为参数化绑定的值传给数据库，可有效避免 SQL 注入。
+
+```python
+from fastapi_boot.core import Injectable
+from fastapi_boot.tortoise_utils import Select
+from src.model import User
+from src.schema import UserDTO, UserVO
+
+
+@Injectable
+class UserDao:
+    min_age: int = 18
+
+    @Select(
+        'select * from {table} where age >= {self.min_age} and age < {age + 10} and name = {dto.name.upper()}'
+    ).fill(table=User.Meta.table)
+    async def search(self, dto: UserDTO, age: int) -> list[UserVO]: ...
+
+    @Select('select * from {table} where id = {ids[0]}').fill(table=User.Meta.table)
+    async def first_by_ids(self, ids: list[int]) -> UserVO: ...
+```
+
+提示：
+
+- 支持参数名 `{age}`、属性 `{dto.name}` / `{self.min_age}`、下标 `{ids[0]}`、运算与函数调用 `{age + 10}` / `{dto.name.upper()}`、条件表达式等任意合法 Python 表达式。
+- 表达式只能访问函数/方法参数（含 `self`）和 Python 内置函数，访问不到模块级全局变量；表名等固定结构仍用 `fill`。
+
+## 返回值
+
+| 装饰器 | 返回 |
+| --- | --- |
+| `Sql` | `tuple[int, list[dict]]`（影响行数、结果行列表） |
+| `Select` | 按返回注解或 `expect` 映射：省略/`list`/`list[dict]` → `list[dict]`；`T` → `T` 或 `None`（多条取第一条并告警）；`list[T]` → `list[T]` |
+| `Insert` / `Update` / `Delete` | `int`（受影响行数） |
+
+完整签名、参数与实现原理见 API 页：
+
+- [Sql](/api/tortoise/sql)：基础类，固定返回 `tuple[int, list[dict]]`
+- [Select](/api/tortoise/select)：查询，按注解或 `expect` 映射为 `M` / `list[M]` / `list[dict]` / `None`
+- [Insert](/api/tortoise/insert) / [Update](/api/tortoise/update) / [Delete](/api/tortoise/delete)：写操作，固定返回受影响行数 `int`
+
+## 与依赖注入配合
+
+DAO 加 `@Injectable` 后就是进程级单例，在 Service 中按普通依赖注入即可：
+
+```python
+@Injectable
+class UserService:
+    dao: UserDao
+
+    async def list_adults(self) -> list[UserVO]:
+        return await self.dao.older_than(18)
+```
+
+## 参数绑定与安全
+
+> **只有确定的 SQL 结构才允许 `fill`；任何用户/请求带来的业务值一律走函数参数或 `execute` 的参数化绑定。** `fill` 不做转义：
+
+```python
+# ❌ name 来自用户，直接拼接（fill 不做转义）
+Select('select * from {table} where name={name}').fill(table='user', name=name)
+
+# ✅ 直接调用：name 走 execute 参数化绑定
+Select('select * from {table} where name={name}').fill(table='user').execute(name=name)
+
+# ✅ 函数/方法装饰器：{name} 从函数参数取值，同样走参数化绑定
+@Select('select * from {table} where name={name}').fill(table='user')
+async def get_by_name(name: str) -> UserVO: ...
+```
+
+DAO 方法装饰器同理，`{name}` 取方法参数 `self` 之外的入参（如 `async def get_by_name(self, name: str)`），不要改用 `fill(name=...)`。
+
+`fill` 与 `execute` / 函数参数的完整区别、调用时机与安全规则见 [Sql](/api/tortoise/sql#参数绑定与安全)。
+
+## 注意
+
+- 单条查询声明具体类型 `T`（未命中时运行时返回 `None`，需自行判空；不要写 `T | None` / `Optional[T]`，当前实现不支持联合注解）；列表查询声明 `list[T]`。详见 [Select](/api/tortoise/select#注意)。
+- 复杂 Join、聚合、分页优先用 Tortoise QuerySet，原生 SQL 留给 ORM 表达困难或性能敏感场景。
+
+## 下一步
+
+- [依赖注入](/guide/dependency-injection)：DAO 与 Service 的注册与注入
+- [子应用](/guide/subapp)：多子应用共享进程级容器与连接
+- [所有 API](/api/#tortoise-工具)：`Sql`、`Select`、`fill`、`execute` 参数

@@ -5,6 +5,9 @@ hero:
   name: FastAPI Boot
   text: A simple yet powerful FastAPI toolkit
   tagline: CBV, dependency injection, declarative shared dependencies and middleware, plus one-click MCP tool exposure
+  image:
+    src: /favicon.png
+    alt: FastAPI Boot icon
   actions:
     - theme: brand
       text: Get Started
@@ -12,6 +15,9 @@ hero:
     - theme: alt
       text: API Reference
       link: /en/api/
+    - theme: alt
+      text: Examples
+      link: /examples/
 
 features:
   - title: Seamless FastAPI integration

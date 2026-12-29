@@ -1,0 +1,54 @@
+{
+  "order": {
+    "GET /users/all": {
+      "file": "src/order_system/modules/user/controller.py",
+      "startLine": 15,
+      "endLine": 22
+    },
+    "GET /users/{user_id}": {
+      "file": "src/order_system/modules/user/controller.py",
+      "startLine": 24,
+      "endLine": 30
+    },
+    "POST /users": {
+      "file": "src/order_system/modules/user/controller.py",
+      "startLine": 32,
+      "endLine": 35
+    },
+    "GET /menu/dishes": {
+      "file": "src/order_system/modules/menu/controller.py",
+      "startLine": 15,
+      "endLine": 22
+    },
+    "GET /menu/dishes/{dish_id}": {
+      "file": "src/order_system/modules/menu/controller.py",
+      "startLine": 24,
+      "endLine": 30
+    },
+    "POST /menu/dishes": {
+      "file": "src/order_system/modules/menu/controller.py",
+      "startLine": 32,
+      "endLine": 35
+    },
+    "GET /orders/all": {
+      "file": "src/order_system/modules/order/controller.py",
+      "startLine": 26,
+      "endLine": 33
+    },
+    "GET /orders/{order_id}": {
+      "file": "src/order_system/modules/order/controller.py",
+      "startLine": 35,
+      "endLine": 41
+    },
+    "POST /orders": {
+      "file": "src/order_system/modules/order/controller.py",
+      "startLine": 50,
+      "endLine": 55
+    },
+    "POST /orders/{order_id}/cancel": {
+      "file": "src/order_system/modules/order/controller.py",
+      "startLine": 57,
+      "endLine": 64
+    }
+  }
+}

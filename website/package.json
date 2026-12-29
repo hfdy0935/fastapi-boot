@@ -4,12 +4,15 @@
   "private": true,
   "description": "FastAPI Boot 官方文档",
   "scripts": {
+    "predev": "node scripts/sync-examples.mjs",
     "dev": "rspress dev",
+    "prebuild": "node scripts/sync-examples.mjs",
     "build": "rspress build",
     "preview": "rspress preview"
   },
   "devDependencies": {
     "@types/node": "^22.10.0",
+    "@types/react-dom": "^19.3.0",
     "rspress": "^1.0.0",
     "typescript": "^5.6.0"
   }

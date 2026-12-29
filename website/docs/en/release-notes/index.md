@@ -1,5 +1,11 @@
 # Release Notes
 
+## 2026-12-29
+
+- Fixed `use_dep` cross-talk between concurrent requests in class-based views: resolved values are now isolated per request context (ContextVar), so reading `self.<name>` — even after an `await` — always belongs to the current request. Applies to both sync and async endpoints, and to HTTP and MCP calls.
+- Fixed duplicated or missing route prefixes when a multi-segment Controller prefix (`Controller(prefix)` combined with nested `@Prefix`) is used.
+- Fixed route-level `dependencies=[Depends(...)]` being recursively converted by `dataclasses.asdict()` under FastAPI 0.169, which caused `Items in dependencies must be Depends()...` at route mounting time.
+
 ## 2026-12-28
 
 - Added MCP support (optional `fastapi-boot[mcp]` extra): the new `@MCPTool()` decorator, stacked above the HTTP route decorator of an ordinary Controller endpoint, registers it as an MCP tool; it supports FastMCP `tool()` parameters such as name, description, tags, timeout and auth. `provide_app` gained an `mcp` parameter for passing a custom FastMCP instance and coexisting with native `@mcp.tool`.

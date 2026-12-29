@@ -5,6 +5,9 @@ hero:
   name: FastAPI Boot
   text: 简单易用、功能强大的 FastAPI 工具库
   tagline: 支持 CBV、依赖注入、声明式公共依赖与中间件，并可一键把接口暴露为 MCP 工具
+  image:
+    src: /favicon.png
+    alt: FastAPI Boot 图标
   actions:
     - theme: brand
       text: 快速开始
@@ -12,6 +15,9 @@ hero:
     - theme: alt
       text: 查看 API
       link: /api/
+    - theme: alt
+      text: 示例项目
+      link: /examples/
 
 features:
   - title: 无缝集成 FastAPI

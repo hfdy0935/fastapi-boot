@@ -33,6 +33,7 @@ from .model import (
     SpecificHttpRouteItemWithoutEndpointAndMethods as SM,
 )
 from .mcp import MCPTool
+from .context import usedep_context_manager
 from .utils import UseDepParamNameTransformer, parse_class_var_to_inject
 
 T = TypeVar('T', bound=Callable)
@@ -94,21 +95,28 @@ def trans_endpoint(
                 annotation=Annotated[v[0], v[1]],
             )
         )
-    # replace endpoint
 
+    # replace endpoint
     @wraps(endpoint)
     async def new_endpoint(*args, **kwargs):
-        for k, v in use_dep_dict.items():
-            setattr(instance, k, kwargs.pop(UseDepParamNameTransformer.encode(k)))
-            kwargs.get(UseDepParamNameTransformer.encode(k))
-        for k, v in kwargs.items():
+        # 请求上下文保存usedep依赖
+        token = usedep_context_manager.set(
+            {
+                k: kwargs.pop(UseDepParamNameTransformer.encode(k))
+                for k in use_dep_dict.keys()
+            }
+        )
+        for v in kwargs.values():
             if isinstance(v, FastAPIWebSocket):
                 for record in use_middleware_records:
                     record.add_ws_middleware(v)
         new_args = (instance, *args) if has_self else args
-        if iscoroutinefunction(endpoint):
-            return await endpoint(*new_args, **kwargs)
-        return endpoint(*new_args, **kwargs)
+        try:
+            if iscoroutinefunction(endpoint):
+                return await endpoint(*new_args, **kwargs)
+            return endpoint(*new_args, **kwargs)
+        finally:
+            usedep_context_manager.reset(token)
 
     setattr(
         new_endpoint,
@@ -125,28 +133,32 @@ def resolve_endpoint(
     use_deps_dict: dict,
     prefix: str,
     use_middleware_records: list[UseMiddlewareRecord],
+    api_router_prefix: str,
 ):
-    """处理单个 endpoint：拼接路径、登记 HTTP 中间件并挂载到目标路由器。
+    """处理单个 endpoint：拼接挂载路径、记录 HTTP 中间件并挂载到目标路由器。
 
-    :param anchor: 路由挂载的目标路由器
+    :param anchor: 路由挂载的目标路由器（Controller 实例，自身带 prefix）
     :param api_route: endpoint 路由记录
     :param instance: Controller 实例
     :param use_deps_dict: use_dep 依赖配置
-    :param prefix: 已累积的路径前缀
+    :param prefix: 各层 @Prefix 累积的路径前缀，不含 Controller 自身前缀；
+        与 endpoint 路径拼接后作为相对路径传给 mount_to，由 anchor 在挂载时补自身 prefix
     :param use_middleware_records: 中间件记录
+    :param api_router_prefix: Controller 路由器自身前缀；中间件按请求的完整外部路径
+        匹配，需要用它与 prefix 拼出完整路径
     """
-    path = prefix + api_route.record.path
-    # http
+    path_in_controller = prefix + api_route.record.path
+    path_with_controller = api_router_prefix + path_in_controller
     if isinstance(api_route.record, BaseHttpRouteItem):
-        urls_methods = [(path, method.upper()) for method in api_route.record.methods]
+        urls_methods = [
+            (path_with_controller, method.upper())
+            for method in api_route.record.methods
+        ]
         for r in use_middleware_records:
             r.http_urls_methods.extend(urls_methods)
     new_endpoint = trans_endpoint(
         instance, api_route.record.endpoint, use_deps_dict, use_middleware_records
     )
-    path_in_controller = '/'.join(path.split('/')[2:])
-    if path_in_controller != '':
-        path_in_controller = '/' + path_in_controller
     api_route.record.replace_endpoint(new_endpoint).replace_path(
         path_in_controller
     ).mount_to(anchor)
@@ -157,13 +169,16 @@ def resolve_class_based_view(
     route_record: PrefixRouteRecord[RouterCls],
     prefix: str,
     controller_id: int,
+    api_router_prefix: str,
 ):
-    """解析 Controller 类（含嵌套 @Prefix），挂载路由并登记 HTTP 中间件任务。
+    """解析 Controller 类（含嵌套 @Prefix），挂载路由并记录 HTTP 中间件任务。
 
-    :param anchor: 路由挂载的目标路由器
+    :param anchor: 路由挂载的目标路由器（Controller 实例，自身带 prefix）
     :param route_record: Controller 或 Prefix 块的路由记录
-    :param prefix: 上层累积的路径前缀
+    :param prefix: 上层各层 @Prefix 累积的路径前缀，不含 Controller 自身前缀
     :param controller_id: 控制器类 id，作为 app_task_store 的任务键
+    :param api_router_prefix: Controller 路由器自身前缀，透传给 resolve_endpoint
+        用于中间件匹配完整外部路径
     :return: 类及嵌套 Prefix 中的 EndpointRouteRecord（已完成 self 替换与依赖注入包装）
     """
     cls: type[RouterCls] = route_record.cls
@@ -186,11 +201,12 @@ def resolve_class_based_view(
                     use_deps_dict,
                     new_prefix,
                     use_middleware_records,
+                    api_router_prefix,
                 )
                 route_records.append(attr)
             elif isinstance(attr, PrefixRouteRecord):
                 sub_endpoint_records = resolve_class_based_view(
-                    anchor, attr, new_prefix, controller_id
+                    anchor, attr, new_prefix, controller_id, api_router_prefix
                 )
                 route_records.extend(sub_endpoint_records)
     # add http middleware
@@ -201,6 +217,19 @@ def resolve_class_based_view(
                 lambda a, b: a + b, use_middleware_records
             ).add_http_middleware(param.app),
         )
+
+    # endpoint中用self.xxx取usedep变量时的代理方法
+    def getattribute_proxy(self: RouterCls, name: str, /):
+        default = object.__getattribute__(self, name)
+        if name in use_deps_dict.keys():
+            store = usedep_context_manager.get()
+            if store is not None:
+                return store.get(name, default)
+        return default
+
+    if use_deps_dict:
+        setattr(cls, '__getattribute__', getattribute_proxy)
+
     return route_records
 
 
@@ -257,7 +286,7 @@ class Controller(APIRouter):
     def __call__(self, cls: type[RouterCls]) -> type[RouterCls]:
         controller_id = id(cls)
         route_records = resolve_class_based_view(
-            self, PrefixRouteRecord(cls, self.prefix), '', controller_id
+            self, PrefixRouteRecord(cls, ''), '', controller_id, self.prefix
         )
         app_task_store.add(controller_id, lambda param: param.app.include_router(self))
         MCPTool.bind_from_controller_records(controller_id, route_records)

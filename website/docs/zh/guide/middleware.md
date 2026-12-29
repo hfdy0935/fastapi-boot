@@ -32,29 +32,11 @@ class MiddlewareController:
 
 ### 执行顺序：洋葱模型
 
-传入多个中间件时，**后传入的在外层**：
-
-```text
-request → m2 前 → m1 前 → endpoint → m1 后 → m2 后 → response
-```
+传入多个中间件时，**后传入的在外层**；每个中间件在 `await call_next(request)` 之前执行请求前逻辑，之后执行响应后逻辑。完整图示与说明见 [use_http_middleware API](/api/middleware/http#执行顺序洋葱模型)。
 
 ### 与原生中间件的区别
 
-|              | 原生中间件                                | `use_http_middleware`                          |
-| ------------ | ----------------------------------------- | ---------------------------------------------- |
-| 生效范围     | 整个 app，404 等未匹配请求也会经过        | 只拦截本层声明过的接口                         |
-| 声明位置     | `app.add_middleware`                      | 类属性                                         |
-| 注册时机     | 需要先有 app                              | 写类属性，`provide_app` 时统一挂载             |
-
-全局关注点（CORS、GZip、通用访问日志）直接写在 `provide_app` 返回的 app 上，两者共存、互不冲突：
-
-```python
-from fastapi.middleware.cors import CORSMiddleware
-from fastapi_boot.core import provide_app
-
-app = provide_app(controllers=[MiddlewareController])
-app.add_middleware(CORSMiddleware, allow_origins=['*'])
-```
+`use_http_middleware` 只拦截本层声明过的接口，而原生 `app.add_middleware` 作用于整个 app（404 等未匹配请求也会经过）。对照表与全局中间件写法见 [use_http_middleware API](/api/middleware/http#与原生中间件的区别)。
 
 ## WebSocket 中间件
 
@@ -91,7 +73,7 @@ class ChatController:
 | `False`（默认）    | 连接（`accept`）、发送消息、断开（`close`）等全部事件           |
 | `True`             | 只有**发送消息**时进入；`accept`、`close` 直接放行              |
 
-> WS 中间件只包裹**发送方向**（服务端发出的帧），不拦截 `receive_*` 入站消息；入站校验请在 endpoint 循环内自行处理。参数化的 WS 路由不受下面 HTTP 匹配限制的影响。
+> WS 中间件只包裹**发送方向**（服务端发出的帧），不拦截 `receive_*` 入站消息；入站校验请在 endpoint 循环内自行处理。完整行为与限制见 [use_ws_middleware API](/api/middleware/ws#注意)。
 
 ## 作用范围：按层隔离
 
@@ -132,17 +114,7 @@ class AdminController:
 
 ## 匹配规则
 
-层 HTTP 中间件按**最终路径 + 请求方法**精确匹配，且不区分路由属于哪个 Controller。有三个注意点：
-
-1. **带路径参数的路由当前不生效（已知限制）**。例如路由 `/user/{name}`，实际请求 `/user/abc` 时匹配不上，中间件被静默跳过（路由本身正常）；静态路径（如 `/user/all`）正常。
-
-   规避：参数化路由改用 FastAPI 原生的 `dependencies=[Depends(...)]`，或在 app 上注册全局中间件并自行判断路径。该限制已列入[已知限制](/guide/#已知限制与未解决问题)。
-
-2. **重复的 `url + method` 会双重生效**。两个块拼出相同路径时，双方中间件都会执行。请保证同一路径方法只声明一处。
-
-3. **子应用按内部路径匹配**。`app.mount` 挂载的子应用会去掉挂载前缀再匹配，静态路径不受影响；动态路径的限制同样适用。
-
-> 查询字符串不参与匹配。WebSocket 中间件按连接生效，参数化 WS 路由也正常。
+层 HTTP 中间件按**最终路径 + 请求方法**精确匹配，且不区分路由属于哪个 Controller；带路径参数的路由当前不生效，重复的 `url + method` 会双重生效。完整规则与规避方式见 [use_http_middleware API](/api/middleware/http#匹配规则)；WebSocket 中间件按连接生效，参数化 WS 路由正常，见 [use_ws_middleware API](/api/middleware/ws#注意)。
 
 ## 最佳实践
 
@@ -156,4 +128,6 @@ class AdminController:
 
 - [公共依赖](/guide/common-dependency)：相同的按层隔离规则
 - [子应用](/guide/subapp)：多应用挂载与路径匹配
+- [中间件 API](/api/middleware/http)：`use_http_middleware` 参数、匹配规则与实现原理
+- [WebSocket 中间件 API](/api/middleware/ws)：`use_ws_middleware` 参数与行为边界
 - [所有 API](/api/#中间件)：`use_http_middleware`、`use_ws_middleware` 参数

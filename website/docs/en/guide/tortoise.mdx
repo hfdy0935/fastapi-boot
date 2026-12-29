@@ -1,0 +1,132 @@
+import { ExampleBrowser } from '../../../components/ExampleBrowser';
+
+# Tortoise Helpers
+
+`fastapi_boot.tortoise_utils` provides declarative raw SQL on top of Tortoise ORM: SQL lives in the decorator, business values are parameter-bound. Decorate functions/methods or call the helpers directly.
+
+## Installation and setup
+
+```bash
+pip install "fastapi-boot[db]"            # SQLite
+pip install "fastapi-boot[db-mysql]"      # MySQL
+pip install "fastapi-boot[db-postgresql]"  # PostgreSQL
+pip install "fastapi-boot[db-all]"         # all
+```
+
+The `Sql` family relies on an initialized Tortoise connection. `RegisterTortoise` is an async context manager: enter it with `async with` inside a `FastAPI(lifespan=...)` lifespan to handle initialization and closing. With multiple databases, pass `connection_name` to `Sql` / `Select` (default `default`).
+
+## Example project
+
+The minimal example has only `main.py` (creates the app and registers the `RegisterTortoise` lifespan) and a `src/` directory at the root; all other code lives under `src/`:
+
+- `main.py`: creates `RegisterTortoise`, defines a lifespan with `@asynccontextmanager` that does `async with _register: yield`, then assembles the app via `provide_app(FastAPI(lifespan=lifespan), controllers=[UserController])`; it ends with `if __name__ == '__main__': uvicorn.run('main:app', reload=True)`, so run `python main.py` (or `uvicorn main:app`) from the root directory.
+- `src/config.py`: database connection and model module configuration.
+- `src/model.py`: the `User` model (`Meta.table = 'user'`).
+- `src/schema.py`: `UserVO` / `UserDTO`.
+- `src/dao.py`: all three styles live here — `UserDao`'s decorated methods, the top-level `query_older_than`, and the direct call in `UserDao.find_by_name`.
+- `src/service.py`: `UserService`, injecting `UserDao` through class attributes.
+- `src/controller.py`: `UserController`, calling `UserService`.
+
+The file tree and code area below show the full source:
+
+<ExampleBrowser lang="en" project="tortoise" hideDebug hideGithub />
+
+## Usage
+
+`Sql` / `Select` / `Insert` / `Update` / `Delete` all support three styles, each shown in the example project:
+
+- **DAO method decorator**: `UserDao` in `src/dao.py`, combined with `@Injectable` and injected into a Service (recommended)
+- **Top-level function decorator**: `query_older_than` in `src/dao.py`; plain functions work too, just without `self`
+- **Direct call**: `UserDao.find_by_name` in `src/dao.py`, `Select(...).fill(...).execute(expected_type, ...)`
+
+See "Return values" below and the API pages for parameters and return types.
+
+## Placeholder expressions
+
+`{...}` in the SQL is a placeholder whose value can come from two sources:
+
+- `fill(...)`: plain string replacement without escaping; only for fixed structure such as table names, and avoid user input, since it is spliced into SQL and risks [SQL injection](https://owasp.org/www-community/attacks/SQL_Injection).
+- Function/method parameters or `execute(...)` keyword arguments: evaluated as a Python expression with the **function/method parameters (including `self`)** as the namespace, and the result is passed to the database as a parameter-bound value, effectively preventing SQL injection.
+
+```python
+from fastapi_boot.core import Injectable
+from fastapi_boot.tortoise_utils import Select
+from src.model import User
+from src.schema import UserDTO, UserVO
+
+
+@Injectable
+class UserDao:
+    min_age: int = 18
+
+    @Select(
+        'select * from {table} where age >= {self.min_age} and age < {age + 10} and name = {dto.name.upper()}'
+    ).fill(table=User.Meta.table)
+    async def search(self, dto: UserDTO, age: int) -> list[UserVO]: ...
+
+    @Select('select * from {table} where id = {ids[0]}').fill(table=User.Meta.table)
+    async def first_by_ids(self, ids: list[int]) -> UserVO: ...
+```
+
+Tips:
+
+- Supported: parameter names `{age}`, attributes `{dto.name}` / `{self.min_age}`, subscripts `{ids[0]}`, arithmetic and function calls `{age + 10}` / `{dto.name.upper()}`, conditionals and any valid Python expression.
+- Expressions can only access function/method parameters (including `self`) and Python built-ins, not module-level globals; keep `fill` for fixed structure such as table names.
+
+## Return values
+
+| Decorator | Return value |
+| --- | --- |
+| `Sql` | `tuple[int, list[dict]]` (affected rows, list of result rows) |
+| `Select` | Mapped by return annotation or `expect`: omitted/`list`/`list[dict]` → `list[dict]`; `T` → `T` or `None` (warns and takes the first row if multiple); `list[T]` → `list[T]` |
+| `Insert` / `Update` / `Delete` | `int` (affected row count) |
+
+See the API pages for full signatures, parameters and implementation principles:
+
+- [Sql](/en/api/tortoise/sql): base class, always returns `tuple[int, list[dict]]`
+- [Select](/en/api/tortoise/select): query, maps by annotation or `expect` to `M` / `list[M]` / `list[dict]` / `None`
+- [Insert](/en/api/tortoise/insert) / [Update](/en/api/tortoise/update) / [Delete](/en/api/tortoise/delete): writes, always return the affected row count `int`
+
+## Working with dependency injection
+
+A DAO decorated with `@Injectable` is a process-wide singleton and injects into Services like any dependency:
+
+```python
+@Injectable
+class UserService:
+    dao: UserDao
+
+    async def list_adults(self) -> list[UserVO]:
+        return await self.dao.older_than(18)
+```
+
+## Parameter binding and security
+
+> **Use `fill` only for confirmed SQL structure; any business value from user/request input must go through function arguments or `execute` parameter binding.** `fill` does no escaping:
+
+```python
+# ❌ name is user-controlled, string replacement (fill does no escaping)
+Select('select * from {table} where name={name}').fill(table='user', name=name)
+
+# ✅ Direct call: name is parameter-bound via execute
+Select('select * from {table} where name={name}').fill(table='user').execute(name=name)
+
+# ✅ Function/method decorator: {name} comes from the function argument, also parameter-bound
+@Select('select * from {table} where name={name}').fill(table='user')
+async def get_by_name(name: str) -> UserVO: ...
+```
+
+DAO method decorators work the same way: `{name}` comes from the method argument besides `self` (e.g. `async def get_by_name(self, name: str)`); never switch to `fill(name=...)`.
+
+For the full difference between `fill` and `execute` / function arguments, call timing and security rules, see [Sql](/en/api/tortoise/sql#parameter-binding-and-security).
+
+## Notes
+
+- Declare single-row queries with the concrete type `T` (a miss returns `None` at runtime, so handle it explicitly; do not use `T | None` / `Optional[T]` — union annotations are not supported by the current implementation); declare lists as `list[T]`. See [Select](/en/api/tortoise/select#notes).
+- Prefer Tortoise QuerySets for complex joins, aggregation and pagination; reserve raw SQL for ORM-hard or performance-critical queries.
+
+## Next steps
+
+- [Dependency Injection](/en/guide/dependency-injection): registering and injecting DAOs and Services
+- [Sub-applications](/en/guide/subapp): sharing the process-wide container and connections
+- [All API](/en/api/#tortoise-helpers): `Sql`, `Select`, `fill`, `execute` reference

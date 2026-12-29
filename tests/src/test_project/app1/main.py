@@ -1,17 +1,28 @@
 from fastapi_boot.core import provide_app
-from .modules.book.controller import BookController, fn1
-from .modules.endpoint.controller import endpoint_controllers
+from .modules.routing.cbv import EndpointController
+from .modules.routing.fbv import fbv_controllers
+from .modules.routing.websocket import WebSocketController
+from .modules.di.controller import DIController
+from .modules.common_dependency.controller import ItemController
 from .modules.middleware.controller import MiddlewareController
 from .modules.subapp.controller import SubAppController
-from .modules.tortoise_utils.controller import UserController
+from .modules.mcp.controller import MCPController
+from .modules.mcp.fbv import mcp_fbv_controllers
+from .modules.tortoise.controller import UserController
 
+# 注册顺序与文档教程章节顺序保持一致：
+# 路由与视图 → 依赖注入 → 公共依赖 → 中间件 → 子应用 → MCP → Tortoise
 app = provide_app(
     controllers=[
-        BookController,
-        fn1,
-        *endpoint_controllers,
+        EndpointController,
+        *fbv_controllers,
+        WebSocketController,
+        DIController,
+        ItemController,
         MiddlewareController,
         SubAppController,
+        MCPController,
+        *mcp_fbv_controllers,
         UserController,
     ]
 )

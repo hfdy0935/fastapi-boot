@@ -6,187 +6,187 @@
 
 <div align="center">
 
+English | [简体中文](https://github.com/hfdy0935/fastapi-boot/blob/main/fastapi_boot/README.zh-CN.md)
+
 [![test](https://github.com/hfdy0935/fastapi-boot/actions/workflows/test.yml/badge.svg)](https://github.com/hfdy0935/fastapi-boot/actions/workflows/test.yml)
 [![build&publish](https://github.com/hfdy0935/fastapi-boot/actions/workflows/build_publish.yml/badge.svg)](https://github.com/hfdy0935/fastapi-boot/actions/workflows/build_publish.yml)
 [![coverage](https://img.shields.io/codecov/c/github/hfdy0935/fastapi-boot)](https://codecov.io/gh/hfdy0935/fastapi-boot)
-[![pypi](https://img.shields.io/badge/pypi-v0.0.53-blue)](https://pypi.org/project/fastapi-boot/)
+[![pypi](https://img.shields.io/badge/pypi-v0.0.54-blue)](https://pypi.org/project/fastapi-boot/)
 [![support-version](https://img.shields.io/badge/python-3.11%2B-orange)]()
 
 </div>
 
-&emsp;&emsp;简单易用、功能强大的FastAPI工具库，支持CBV、依赖注入、声明式公共路由依赖和生命周期等写法，为**提高效率**而生。
+&emsp;&emsp;A simple yet powerful toolkit for FastAPI, supporting CBV, dependency injection, declarative shared route dependencies, lifespan and more — built for **productivity**.
 
 > cbv: class based view
 
-**特点**
+**Features**
 
-- 📦**无缝集成FastAPI，开箱即用**，继承FastAPI的优点，支持通过`CLI`初始化。
-- 🐎**支持`CBV`、`FBV`**，想套多少层就套多少层，路由层级关系更清晰。
-- ✅ **践行`IOC`、`DI`、`AOP`**，开发更高效。
-- 🌈**公共依赖提取**，结合多层`CBV`，避免`endpoint`中大量的`Depends`。
-- 🔨**丰富的工具**，生命周期、异常处理、中间件、`tortoise`工具。
-- 🤖**按需暴露 MCP 工具**，普通 HTTP 接口叠加 `@MCPTool()` 即可同时服务 AI 客户端（基于 FastMCP）。
+- 📦 **Ready out of the box, FastAPI-friendly**: compatible with FastAPI, with CLI scaffolding and incremental migration.
+- 🐎 **CBV, FBV, IOC, DI and AOP**: freely nest class and function views; declare dependencies once as class attributes, no repeated dependency declarations.
+- 🧰 **A rich toolbox**: routing, dependencies, middleware, lifecycle, SQL, MCP and sub-applications.
+- 🎯 **Zero learning curve**: stays close to plain FastAPI, so existing capabilities keep working.
 
-## 1. 快速开始
+## Quick Start
 
-### 1.1 安装
+### Requirements
+
+- Python 3.11+
+- FastAPI ≥ 0.169 (with Pydantic v2 and Uvicorn)
+
+### Installation
 
 ```bash
 pip install fastapi-boot
-# 或者使用uv
+# or with uv
 uv add fastapi-boot
 
-# 可选：启用 MCP 工具能力（FastMCP）
+# Optional: MCP tool support (FastMCP)
 pip install "fastapi-boot[mcp]"
+# Optional: Tortoise database helpers
+pip install "fastapi-boot[db]"            # SQLite
+pip install "fastapi-boot[db-mysql]"      # MySQL
+pip install "fastapi-boot[db-postgresql]" # PostgreSQL
+pip install "fastapi-boot[db-all]"        # all
 ```
 
-### 1.2 和FastAPI比较
-
-📌要实现这些接口
-<img src="https://raw.githubusercontent.com/hfdy0935/fastapi-boot/refs/heads/main/assets/image.png"/>
-
-1. 用fastapi_boot
-
-```py
-from typing import Annotated
-from fastapi import Query
-from fastapi_boot.core import Controller, Get, provide_app, Post
-import uvicorn
-
-
-# fbv, function based view
-@Get('/r1')
-def top_level_fbv1():
-    return '/r1'
-
-
-# fbv
-@Controller('/r2').get('')
-def top_level_fbv2():
-    return '/r2'
-
-
-# cbv, class based view
-@Controller('/r3')
-class CBVController:
-    @Get('/1')
-    async def cbv_endpoint1(self):
-        return '/r3/1'
-
-    @Post('/2')
-    def cbv_endpoint2(self, q: Annotated[str, Query()]):
-        return dict(query=q, path='/r3/2')
-
-
-app = provide_app(controllers=[top_level_fbv1, top_level_fbv2, CBVController])
-
-
-if __name__ == '__main__':
-    uvicorn.run('main:app', reload=True)
-```
-
-- 用fastapi
-
-```py
-from typing import Annotated
-from fastapi import APIRouter, FastAPI, Query
-import uvicorn
-
-
-app = FastAPI()
-
-@app.get('/r1')
-def endpoint1():
-    return '/r1'
-
-
-router1 = APIRouter(prefix='/r2')
-
-@router1.get('')
-def endpoint2():
-    return '/r2'
-
-app.include_router(router1)
-
-
-router2 = APIRouter(prefix='/r3')
-
-@router2.get('/1')
-async def endpoint3():
-    return '/r3/1'
-
-@router2.post('/2')
-def endpoint4(q: Annotated[str, Query()]):
-    return dict(query=q, path='/r3/2')
-
-app.include_router(router2)
-
-
-if __name__ == '__main__':
-    uvicorn.run('main:app', reload=True)
-```
-
-### 1.3 💡通过CLI生成：
+### CLI Scaffolding
 
 ```bash
 fastapi-boot --host=localhost --port=8000 --reload --name=Demo
 ```
 
-<img src="https://raw.githubusercontent.com/hfdy0935/fastapi-boot/refs/heads/main/assets/image-1.png"/>
+Generated project structure:
 
-## 2. 所有API
+```
+.
+├── main.py
+└── src/
+    └── controller/
+        └── Demo.py
+```
+
+Run `python main.py` to start the server.
+
+### Main Features Example
 
 ```py
+import uvicorn
 from fastapi_boot.core import (
-    Injectable,
-    Bean,
-    provide_app,
-    use_dep,
-    use_http_middleware,
-    use_ws_middleware,
-    inject,
     Controller,
-    Delete,
     Get,
+    Injectable,
     MCPTool,
-    Head,
-    Options,
-    Patch,
     Post,
-    Prefix,
-    Put,
-    Req,
-    Trace,
-    WebSocket as WS,
+    provide_app,
 )
 
-# tortoise工具
-from fastapi_boot.tortoise_util import Sql, Select, Update, Insert, Delete as SqlDelete
+
+@Injectable
+class UserService:
+    def get(self, user_id: int) -> dict:
+        return {'id': user_id, 'name': 'fastapi-boot'}
+
+
+@Controller('/user')
+class UserController:
+    service: UserService
+
+    @MCPTool(description='Get user info')
+    @Get('/{user_id}')
+    async def get_user(self, user_id: int):
+        return self.service.get(user_id)
+
+    @Post('/me')
+    async def me(self):
+        return {'current_user': self.service.get(0)}
+
+
+app = provide_app(controllers=[UserController])
+
+
+if __name__ == '__main__':
+    uvicorn.run('main:app', reload=True)
 ```
 
-## 3. MCP 工具（把接口暴露给 AI）
+### Comparison with Plain FastAPI
 
-安装可选依赖后，在普通接口上叠加 `@MCPTool()`，同一个函数即可同时作为 HTTP 接口和 [MCP](https://modelcontextprotocol.io/) 工具，底层基于 FastAPI 官方集成的 FastMCP，无需重复编写函数：
+The same endpoints implemented with plain FastAPI:
 
 ```py
-from fastapi_boot.core import Controller, Get, MCPTool, provide_app
+import uvicorn
+from fastapi import APIRouter, FastAPI
 
 
-@Controller('/book')
-class BookController:
-    # @MCPTool() 必须叠在 @Get()/@Post() 等路由装饰器外层
-    @MCPTool(description='获取所有图书')
-    @Get('/all')
-    def get_all_books(self):
-        return [{'name': '...'}]
+def get_user_data(user_id: int) -> dict:
+    return {'id': user_id, 'name': 'fastapi-boot'}
 
 
-app = provide_app(controllers=[BookController])
+app = FastAPI()
+mcp = app.mcp()
+
+user_router = APIRouter(prefix='/user')
+
+
+@mcp.tool(description='Get user info')
+@user_router.get('/{user_id}')
+async def get_user(user_id: int):
+    return get_user_data(user_id)
+
+
+@user_router.post('/me')
+async def me():
+    return {'current_user': get_user_data(0)}
+
+
+app.include_router(user_router)
+
+
+if __name__ == '__main__':
+    uvicorn.run('main:app', reload=True)
 ```
 
-- MCP 端点默认为 `/mcp`（挂载的子应用为 `/app1/mcp`），可用 `fastmcp list http://127.0.0.1:8000/mcp` 直接验证。
-- 工具名默认取函数名，入参 JSON Schema 由函数签名自动生成，docstring 即工具描述；支持 `name`、`description`、`tags`、`timeout`、`auth` 等参数。
-- 支持类方法、嵌套 `Prefix`、链式与裸装饰的顶层函数（顶层函数需加入 `provide_app(controllers=[...])`）；WebSocket 接口不会注册为工具。
-- MCP 调用不经过 FastAPI 依赖解析，公网暴露时鉴权请使用 `app.mcp(auth=...)`。
+- **Route organization**: fastapi-boot groups endpoints in a `@Controller` class with `@Get`/`@Post` methods; plain FastAPI mounts standalone functions on an `APIRouter`.
+- **Dependency injection**: fastapi-boot registers the Service with `@Injectable` and declares `service: UserService` once on the class, shared by all endpoints; plain FastAPI calls a plain function directly (as projects grow, you manage instances yourself or declare `Depends` on each endpoint).
+- **App assembly**: fastapi-boot registers controllers via `provide_app(controllers=[...])`; plain FastAPI creates `FastAPI()` and calls `include_router` manually.
+- **MCP tool**: fastapi-boot just stacks `@MCPTool()` on the route; plain FastAPI has to create the MCP server with `app.mcp()` first, then stack the `mcp.tool()` decorator on the route.
 
-完整指南：[MCP 工具（中文）](https://hfdy0935.github.io/fastapi-boot/zh/guide/mcp) · [English](https://hfdy0935.github.io/fastapi-boot/en/guide/mcp)
+### Tortoise Helpers
+
+```py
+from fastapi_boot.core import Injectable
+from fastapi_boot.tortoise_utils import Select
+from src.model import User
+from src.schema import UserVO
+
+
+@Injectable
+class UserDao:
+    @Select('select * from {table} where id={id}').fill(table=User.Meta.table)
+    async def get_by_id(self, id: int) -> UserVO: ...
+```
+
+## Documentation
+
+- Online docs: [English](https://hfdy0935.github.io/fastapi-boot/en/) · [中文](https://hfdy0935.github.io/fastapi-boot/)
+- Examples: [Feature examples](https://hfdy0935.github.io/fastapi-boot/en/examples/) · [Project structure (ordering system)](https://hfdy0935.github.io/fastapi-boot/en/examples/project-structure)
+- All API: [English](https://hfdy0935.github.io/fastapi-boot/en/api/) · [中文](https://hfdy0935.github.io/fastapi-boot/api/)
+- Release notes: [Release Notes](https://hfdy0935.github.io/fastapi-boot/en/release-notes/)
+- Feedback: [GitHub Issues](https://github.com/hfdy0935/fastapi-boot/issues)
+- PyPI: [fastapi-boot](https://pypi.org/project/fastapi-boot/)
+
+## Contributing
+
+Issues and PRs are welcome. For local development:
+
+```bash
+uv sync                    # install dependencies
+cd tests && uv run pytest  # run tests
+cd website && npm run dev  # preview docs locally
+```
+
+If you find this project useful, please consider giving it a [Star](https://github.com/hfdy0935/fastapi-boot).
+
+## License
+
+[MIT](https://github.com/hfdy0935/fastapi-boot/blob/main/LICENSE) © hfdy0935

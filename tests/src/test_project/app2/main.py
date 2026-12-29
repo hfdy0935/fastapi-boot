@@ -1,49 +1,25 @@
-from typing import Annotated, Generic, TypeVar
+from typing import Annotated
 
 from fastapi import FastAPI, Path
-from pydantic import BaseModel
 
 from fastapi_boot.core import provide_app
+from src.test_project.shared import BaseResp
 from .demo.controller import SubAppController
+from .demo.model import User, make_user
+from .mcp.tools import register_mcp_tools
 
 app = FastAPI()
+# 显式传入自定义 FastMCP 实例，演示与原生 @mcp.tool 共用
 mcp = app.mcp()
 provide_app(app=app, controllers=[SubAppController], mcp=mcp)
 
-T = TypeVar('T')
 
-
-class BaseResp(BaseModel, Generic[T]):
-    code: int = 200
-    msg: str = ''
-    data: T | None = None
-
-    @classmethod
-    def ok(cls, msg: str = '请求成功', data: T | None = None):
-        return cls(msg=msg, data=data)
-
-
-class User(BaseModel):
-    id: str
-    name: str
-    gender: str
-    position: str
-    field: str
-    aaa: int
-
-
-@mcp.tool
-@app.get('/user/{abc}', response_model=BaseResp[User])
+@app.get('/user/{user_id}', response_model=BaseResp[User], tags=['MCP'])
 def get_user(
-    user_id: str, position: str, abc: Annotated[str, Path()]
+    user_id: Annotated[str, Path()], position: str
 ) -> BaseResp[User]:
-    return BaseResp.ok(
-        data=User(
-            id=user_id,
-            name='xxx',
-            gender='',
-            position=position,
-            field='我是新增的字段',
-            aaa=111,
-        )
-    )
+    """查询用户信息"""
+    return BaseResp.ok(data=make_user(user_id, position))
+
+
+register_mcp_tools(app, mcp)

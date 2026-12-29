@@ -1,5 +1,5 @@
 from collections.abc import Callable, Coroutine, Sequence
-from dataclasses import asdict, dataclass, field
+from dataclasses import dataclass, field, fields
 from enum import Enum
 from functools import wraps
 from http import HTTPMethod
@@ -71,7 +71,7 @@ class SpecificHttpRouteItemWithoutEndpointAndMethods:
 
     @property
     def dict(self: 'SpecificHttpRouteItemWithoutEndpointAndMethods'):
-        return asdict(self)
+        return {f.name: getattr(self, f.name) for f in fields(self)}
 
 
 @dataclass
@@ -139,7 +139,7 @@ class BaseHttpRouteItem:
 
     def mount_to(self, anchor: APIRouter | FastAPI):
         target = anchor.router if isinstance(anchor, FastAPI) else anchor
-        params_dict = asdict(self)
+        params_dict = {f.name: getattr(self, f.name) for f in fields(self)}
         for method in self.methods:
             target.add_api_route(**{**params_dict, 'methods': [method]})
 
@@ -154,7 +154,7 @@ class WebSocketRouteItemWithoutEndpoint:
 
     @property
     def dict(self):
-        return asdict(self)
+        return {f.name: getattr(self, f.name) for f in fields(self)}
 
 
 @dataclass
@@ -174,7 +174,8 @@ class WebSocketRouteItem:
         return self
 
     def mount_to(self, anchor: APIRouter | FastAPI):
-        anchor.add_api_websocket_route(**asdict(self))
+        params_dict = {f.name: getattr(self, f.name) for f in fields(self)}
+        anchor.add_api_websocket_route(**params_dict)
 
 
 # --------------------------------------------------- route record -------------------------------------------------- #

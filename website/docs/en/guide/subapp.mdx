@@ -1,0 +1,99 @@
+import { ExampleBrowser } from '../../../components/ExampleBrowser';
+
+# Sub-applications
+
+Larger services are often split into business sub-apps while the root app only mounts them. This uses FastAPI's native `mount`; the root can be a plain `FastAPI` or an instance returned by `provide_app`.
+
+## Minimal example
+
+The minimal sub-app layout has just 5 files: the root `main.py`, plus a `main.py` and `controller.py` for each of the two sub-apps.
+
+- `main.py`: the root app; creates `FastAPI` and mounts two sub-apps via `app.mount('/app1', app1)` and `app.mount('/app2', app2)`; it ends with `if __name__ == '__main__': uvicorn.run('main:app', reload=True)`, so run `python main.py` (or `uvicorn main:app`) from the root directory.
+- `app1/main.py`: assembles sub-app app1 with `provide_app(controllers=[...])`.
+- `app1/controller.py`: `@Controller('/user')` + `@Get()`, externally served at `/app1/user`.
+- `app2/main.py`: assembles sub-app app2 with `provide_app(controllers=[...])`.
+- `app2/controller.py`: `@Controller('/order')` + `@Get()`, externally served at `/app2/order`.
+
+The file tree and code area below show the full source of these 5 files:
+
+<ExampleBrowser lang="en" project="subapp" hideDebug hideGithub />
+
+The root can also be assembled with `provide_app` (root Controllers and sub-apps coexist):
+
+```python
+from fastapi_boot.core import provide_app
+from app1.main import app as app1
+
+app = provide_app(controllers=[RootController])
+app.mount('/app1', app1)
+```
+
+## Paths and middleware matching
+
+- `@Controller('/user')` + `@Get()` inside a sub-app is externally `/app1/user` (`/app2/order` for `app2`'s `@Controller('/order')`).
+- Middleware declared on a sub-app matches **internal paths**: the mount prefix (`/app1`) is stripped before matching, so it does not affect the result. Static routes such as `/app1/user` were verified to hit correctly.
+- Known limitation: parameterized routes (`/user/{name}`) do not hit layer middleware due to template/actual-path mismatch; see [matching rules](/en/guide/middleware#matching-rules).
+
+## MCP endpoints
+
+If a sub-app has created an MCP instance via `app.mcp()`, it owns its own FastMCP instance and `/mcp` endpoint. After mounting:
+
+| Sub-app                     | MCP endpoint (external) |
+| --------------------------- | ----------------------- |
+| `app.mount('/app1', app1)`  | `/app1/mcp`             |
+| `app.mount('/app2', app2)`  | `/app2/mcp`             |
+
+Business sub-apps therefore expose isolated MCP services, while multiple `@MCPTool()` decorators in one sub-app share that sub-app's single FastMCP instance. To aggregate tools at the root, keep them in one app or inject a shared instance at the root as described in the `mcp` parameter of [provide_app](/en/api/application/provide-app) (mounted sub-app endpoints remain separate from the root endpoint). See [MCP Tools](/en/guide/mcp) for tool registration and endpoint details.
+
+## Shared dependencies: process-wide container
+
+The DI container is a **process-wide singleton** independent of app instances. Beans registered in a sub-app are visible to the whole process, so a `@Injectable` service from `app1` can be injected directly into an `app2` Controller:
+
+```python
+# app1/service.py
+from fastapi_boot.core import Injectable
+
+
+@Injectable
+class UserService:
+    def greet(self):
+        return 'app1'
+```
+
+```python
+# app2/controller.py
+from fastapi_boot.core import Controller, Get
+from app1.service import UserService
+
+
+@Controller('/order')
+class OrderController:
+    service: UserService
+
+    @Get()
+    def fn(self):
+        return self.service.greet()
+```
+
+Access via `self.service.greet()`. The prerequisite is that the `app1` module is imported — **import order is dependency order**; a missing dependency raises `InjectFailException` at decoration time. Importing all sub-app modules centrally at entry (or importing their `app`) guarantees this.
+
+> Global sharing also means that two sub-apps registering an **unamed bean of the same type** replace each other with a warning. Use names to distinguish implementations across sub-apps or keep same-type beans within one business domain.
+
+## Lifecycle and database
+
+- Each sub-app is its own `FastAPI` with its own `lifespan`; Starlette manages mounted app lifespans, but `mount` does not enter a sub-app lifespan automatically — enter it explicitly in the root lifespan when needed (e.g. `async with app1.router.lifespan_context(app1):`).
+- Tortoise connections are process-wide. Initialize once at the root (or a unified startup hook) with `RegisterTortoise`; sub-apps select connections with `connection_name`. See [Tortoise Helpers](/en/guide/tortoise).
+- For request-scoped resources shared across sub-apps, use `use_dep` `yield` dependencies with an explicit `scope`; never store them in global singletons.
+
+## Best practices
+
+1. Split by business domain; the root only mounts and hosts global middleware/exception handling.
+2. Import all sub-app modules explicitly at entry to guarantee bean registration order; do not rely on implicit side effects.
+3. Put cross-sub-app Services in a shared package and register once with `@Injectable`; distinguish same-type implementations by name.
+4. Let each sub-app own `/<prefix>/mcp` for isolated MCP; aggregate at the root if a unified entry is needed.
+
+## Next steps
+
+- [Tortoise Helpers](/en/guide/tortoise): database tools in sub-apps
+- [MCP Tools](/en/guide/mcp): sub-app MCP endpoints and custom instances
+- [All API](/en/api/application/provide-app): `provide_app` parameters

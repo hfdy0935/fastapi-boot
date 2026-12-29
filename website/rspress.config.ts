@@ -65,6 +65,11 @@ export default defineConfig({
             activeMatch: '/guide/',
           },
           {
+            text: '示例项目',
+            link: '/examples/',
+            activeMatch: '/examples/',
+          },
+          {
             text: '所有 API',
             link: '/api/',
             activeMatch: '/api/',
@@ -95,10 +100,76 @@ export default defineConfig({
               ],
             },
           ],
+          '/examples/': [
+            {
+              text: '示例项目',
+              items: [
+                { text: '功能示例', link: '/examples/' },
+                { text: '项目组织方式', link: '/examples/project-structure' },
+              ],
+            },
+          ],
           '/api/': [
             {
-              text: 'API 参考',
+              text: '总览',
               items: [{ text: '所有 API', link: '/api/' }],
+            },
+            {
+              text: '应用',
+              items: [{ text: 'provide_app', link: '/api/application/provide-app' }],
+            },
+            {
+              text: '控制器',
+              items: [
+                { text: 'Controller', link: '/api/controller/controller' },
+                { text: 'Prefix', link: '/api/controller/prefix' },
+              ],
+            },
+            {
+              text: '路由',
+              items: [
+                { text: '通用参数', link: '/api/routing/common-parameters' },
+                { text: 'Req', link: '/api/routing/req' },
+                { text: 'Get', link: '/api/routing/get' },
+                { text: 'Post', link: '/api/routing/post' },
+                { text: 'Put', link: '/api/routing/put' },
+                { text: 'Delete', link: '/api/routing/delete' },
+                { text: 'Head', link: '/api/routing/head' },
+                { text: 'Patch', link: '/api/routing/patch' },
+                { text: 'Trace', link: '/api/routing/trace' },
+                { text: 'Options', link: '/api/routing/options' },
+                { text: 'WebSocket（WS）', link: '/api/routing/websocket' },
+              ],
+            },
+            {
+              text: '依赖注入',
+              items: [
+                { text: 'Injectable', link: '/api/di/injectable' },
+                { text: 'Bean', link: '/api/di/bean' },
+                { text: 'inject', link: '/api/di/inject' },
+                { text: 'use_dep', link: '/api/di/use-dep' },
+              ],
+            },
+            {
+              text: '中间件',
+              items: [
+                { text: 'use_http_middleware', link: '/api/middleware/http' },
+                { text: 'use_ws_middleware', link: '/api/middleware/ws' },
+              ],
+            },
+            {
+              text: 'MCP',
+              items: [{ text: 'MCPTool', link: '/api/mcp/mcp-tool' }],
+            },
+            {
+              text: 'Tortoise 工具',
+              items: [
+                { text: 'Sql', link: '/api/tortoise/sql' },
+                { text: 'Select', link: '/api/tortoise/select' },
+                { text: 'Insert', link: '/api/tortoise/insert' },
+                { text: 'Update', link: '/api/tortoise/update' },
+                { text: 'Delete', link: '/api/tortoise/delete' },
+              ],
             },
           ],
           '/release-notes/': [
@@ -132,6 +203,11 @@ export default defineConfig({
             activeMatch: '/en/guide/',
           },
           {
+            text: 'Examples',
+            link: '/en/examples/',
+            activeMatch: '/en/examples/',
+          },
+          {
             text: 'API',
             link: '/en/api/',
             activeMatch: '/en/api/',
@@ -162,10 +238,76 @@ export default defineConfig({
               ],
             },
           ],
+          '/en/examples/': [
+            {
+              text: 'Examples',
+              items: [
+                { text: 'Feature Demo', link: '/en/examples/' },
+                { text: 'Project Structure', link: '/en/examples/project-structure' },
+              ],
+            },
+          ],
           '/en/api/': [
             {
-              text: 'API Reference',
+              text: 'Overview',
               items: [{ text: 'All API', link: '/en/api/' }],
+            },
+            {
+              text: 'App',
+              items: [{ text: 'provide_app', link: '/en/api/application/provide-app' }],
+            },
+            {
+              text: 'Controller',
+              items: [
+                { text: 'Controller', link: '/en/api/controller/controller' },
+                { text: 'Prefix', link: '/en/api/controller/prefix' },
+              ],
+            },
+            {
+              text: 'Routing',
+              items: [
+                { text: 'Common Parameters', link: '/en/api/routing/common-parameters' },
+                { text: 'Req', link: '/en/api/routing/req' },
+                { text: 'Get', link: '/en/api/routing/get' },
+                { text: 'Post', link: '/en/api/routing/post' },
+                { text: 'Put', link: '/en/api/routing/put' },
+                { text: 'Delete', link: '/en/api/routing/delete' },
+                { text: 'Head', link: '/en/api/routing/head' },
+                { text: 'Patch', link: '/en/api/routing/patch' },
+                { text: 'Trace', link: '/en/api/routing/trace' },
+                { text: 'Options', link: '/en/api/routing/options' },
+                { text: 'WebSocket (WS)', link: '/en/api/routing/websocket' },
+              ],
+            },
+            {
+              text: 'Dependency Injection',
+              items: [
+                { text: 'Injectable', link: '/en/api/di/injectable' },
+                { text: 'Bean', link: '/en/api/di/bean' },
+                { text: 'inject', link: '/en/api/di/inject' },
+                { text: 'use_dep', link: '/en/api/di/use-dep' },
+              ],
+            },
+            {
+              text: 'Middleware',
+              items: [
+                { text: 'use_http_middleware', link: '/en/api/middleware/http' },
+                { text: 'use_ws_middleware', link: '/en/api/middleware/ws' },
+              ],
+            },
+            {
+              text: 'MCP',
+              items: [{ text: 'MCPTool', link: '/en/api/mcp/mcp-tool' }],
+            },
+            {
+              text: 'Tortoise Helpers',
+              items: [
+                { text: 'Sql', link: '/en/api/tortoise/sql' },
+                { text: 'Select', link: '/en/api/tortoise/select' },
+                { text: 'Insert', link: '/en/api/tortoise/insert' },
+                { text: 'Update', link: '/en/api/tortoise/update' },
+                { text: 'Delete', link: '/en/api/tortoise/delete' },
+              ],
             },
           ],
           '/en/release-notes/': [

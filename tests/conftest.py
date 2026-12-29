@@ -39,7 +39,7 @@ def test_app2_async_client():
 async def init_db():
     await Tortoise.init(
         db_url='sqlite://:memory:',
-        modules={'models': ['src.test_project.app1.modules.tortoise_utils.model']},
+        modules={'models': ['src.test_project.app1.modules.tortoise.model']},
     )
     await Tortoise.generate_schemas()
     yield

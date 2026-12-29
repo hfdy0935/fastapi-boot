@@ -160,14 +160,15 @@ class Sql:
         Returns:
             Callable[P, Coroutine[Any, Any, tuple[int, list[dict]]]]
         """
-        if not self.formatted:
-            self.formatted = True
-            # 占位符的变量，{xxx}、{xxx.xxx}、{xxx[0]}等
-            self.matched_params = self.pattern.findall(self.sql)
-            self._interpolation2placeholder()
 
         @wraps(func)
         async def wrapper(*args: P.args, **kwds: P.kwargs):
+            if not self.formatted:
+                # 占位符的变量，{xxx}、{xxx.xxx}、{xxx[0]}等
+                self.matched_params = self.pattern.findall(self.sql)
+                self._interpolation2placeholder()
+                self.formatted = True
+
             calling_params = get_func_params_dict(func, *args, **kwds)
             # 根据占位符
             actual_params = [
@@ -334,16 +335,16 @@ class Select(Sql):
             `Callable[P, Coroutine[Any, Any, PM | list[PM] | TM | list[TM] | list[dict] | None]]`: _description_
         """
         anno = func.__annotations__.get('return')
-        super_class = super()
+        super_wrapper = super().__call__(
+            cast(
+                Callable[P, Coroutine[Any, Any, None | tuple[int, list[dict]]]],
+                func,
+            )
+        )
 
         @wraps(func)  # type: ignore
         async def wrapper(*args: P.args, **kwds: P.kwargs):
-            lines, resp = await super_class.__call__(
-                cast(
-                    Callable[P, Coroutine[Any, Any, None | tuple[int, list[dict]]]],
-                    func,
-                )
-            )(*args, **kwds)
+            lines, resp = await super_wrapper(*args, **kwds)
             if anno is None or anno is list:
                 return resp
             elif get_origin(anno) is list:
@@ -395,18 +396,16 @@ class Insert(Sql):
         Returns:
             `Callable[P, Coroutine[Any, Any, int]]`: _description_
         """
-        super_class = super()
+        super_wrapper = super().__call__(
+            cast(
+                Callable[P, Coroutine[Any, Any, None | tuple[int, list[dict]]]],
+                func,
+            )
+        )
 
         @wraps(func)
         async def wrapper(*args: P.args, **kwds: P.kwargs) -> int:
-            return (
-                await super_class.__call__(
-                    cast(
-                        Callable[P, Coroutine[Any, Any, None | tuple[int, list[dict]]]],
-                        func,
-                    )
-                )(*args, **kwds)
-            )[0]
+            return (await super_wrapper(*args, **kwds))[0]
 
         return wrapper
 

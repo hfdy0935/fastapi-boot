@@ -32,29 +32,11 @@ class MiddlewareController:
 
 ### Execution order: onion model
 
-With multiple middleware, **later arguments are outer**:
-
-```text
-request → m2 before → m1 before → endpoint → m1 after → m2 after → response
-```
+With multiple middleware, **later arguments are outer**; each middleware runs its pre-request logic before `await call_next(request)` and its post-response logic after it. See the [use_http_middleware API](/en/api/middleware/http#execution-order-onion-model) for the full diagram and explanation.
 
 ### Relation to native middleware
 
-|                  | Native middleware                             | `use_http_middleware`                          |
-| ---------------- | --------------------------------------------- | ---------------------------------------------- |
-| Scope            | Whole app; even unmatched requests like 404 pass through | Only endpoints declared for this layer        |
-| Declaration      | `app.add_middleware`                          | Class attribute                                 |
-| Timing           | Needs the app first                           | Written as a class attribute; mounted in `provide_app` |
-
-Global concerns (CORS, GZip, general access logs) go directly on the app returned by `provide_app`; the two coexist without conflict:
-
-```python
-from fastapi.middleware.cors import CORSMiddleware
-from fastapi_boot.core import provide_app
-
-app = provide_app(controllers=[MiddlewareController])
-app.add_middleware(CORSMiddleware, allow_origins=['*'])
-```
+`use_http_middleware` only intercepts endpoints declared on this layer, while native `app.add_middleware` applies to the whole app (including unmatched requests like 404). See the [use_http_middleware API](/en/api/middleware/http#relation-to-native-middleware) for the comparison table and how to register global middleware.
 
 ## WebSocket middleware
 
@@ -91,7 +73,7 @@ class ChatController:
 | `False` (default)  | All events: connect (`accept`), send message, disconnect (`close`)                      |
 | `True`            | Only message sending; `accept` and `close` pass through directly                       |
 
-> WS middleware wraps only the **send direction** (frames the server emits); inbound `receive_*` messages are not intercepted — handle inbound validation inside the endpoint loop. Parameterized WS routes are unaffected by the HTTP matching limitation below.
+> WS middleware wraps only the **send direction** (frames the server emits); inbound `receive_*` messages are not intercepted — handle inbound validation inside the endpoint loop. See the [use_ws_middleware API](/en/api/middleware/ws#notes) for full behavior and limits.
 
 ## Layer scope
 
@@ -132,17 +114,7 @@ class AdminController:
 
 ## Matching rules
 
-Layer HTTP middleware matches by **final path + request method** exactly, regardless of which Controller owns the route. Three details:
-
-1. **Routes with path parameters currently do not match (known limitation).** For a route like `/user/{name}`, a request to `/user/abc` does not match, and the middleware is silently skipped (the route itself works normally); static paths (e.g. `/user/all`) work.
-
-   Workaround: use native `dependencies=[Depends(...)]` for parameterized routes, or register global middleware on the app and decide by path yourself. Tracked in [Known limitations](/en/guide/#known-limitations-and-open-issues).
-
-2. **Duplicate `url + method` stacks both sides.** When two blocks resolve to the same path, both middleware sets execute. Keep each path + method declared in only one place.
-
-3. **Sub-applications match on internal paths.** For sub-apps mounted via `app.mount`, the mount prefix is stripped before matching, so static paths are unaffected; the dynamic-path limitation applies equally.
-
-> Query strings are not part of matching. WebSocket middleware works per connection, and parameterized WS routes work fine.
+Layer HTTP middleware matches by **final path + request method** exactly, regardless of which Controller owns the route; routes with path parameters currently do not match, and duplicate `url + method` stacks both sides. See the [use_http_middleware API](/en/api/middleware/http#matching-rules) for the full rules and workarounds; WebSocket middleware works per connection and parameterized WS routes work fine — see the [use_ws_middleware API](/en/api/middleware/ws#notes).
 
 ## Best practices
 
@@ -156,4 +128,6 @@ Layer HTTP middleware matches by **final path + request method** exactly, regard
 
 - [Shared Dependencies](/en/guide/common-dependency): the same layer isolation rules
 - [Sub-applications](/en/guide/subapp): multi-app mounting and path matching
+- [Middleware API](/en/api/middleware/http): `use_http_middleware` parameters, matching rules and how it works
+- [WebSocket Middleware API](/en/api/middleware/ws): `use_ws_middleware` parameters and behavior boundaries
 - [All API](/en/api/#middleware): `use_http_middleware` and `use_ws_middleware` reference
