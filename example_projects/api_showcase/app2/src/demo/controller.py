@@ -1,0 +1,10 @@
+from fastapi_boot.core import Controller, Get
+from shared import BaseResp
+
+
+@Controller('/hello', tags=['子应用'])
+class SubAppController:
+    @Get(response_model=BaseResp[str])
+    def hello(self):
+        """app2 子应用接口"""
+        return BaseResp(data='world from subapp2')

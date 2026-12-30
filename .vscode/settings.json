@@ -1,6 +1,7 @@
 {
     "python.analysis.extraPaths": [
         "./tests",
+        "./tests/fixture",
         "./fastapi_boot/src"
     ]
 }

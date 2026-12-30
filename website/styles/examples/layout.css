@@ -1,0 +1,150 @@
+@media (prefers-reduced-motion: reduce) {
+  .eb-collapse,
+  .eb-chevron,
+  .ed-collapse,
+  .ed-collapse > .ed-collapse-inner,
+  .ed-op,
+  .ed-op::before,
+  .ed-op-chevron,
+  .ed-chevron,
+  .ed-execute,
+  .ed-toast,
+  .eb-hint {
+    transition: none;
+    animation: none;
+  }
+}
+
+/* 中等宽度：调试面板落到代码区下方 */
+@media (max-width: 1480px) {
+  .eb {
+    grid-template-columns: var(--eb-tree-w) minmax(0, 1fr);
+    height: auto;
+  }
+
+  .eb-tree,
+  .eb-main {
+    height: 560px;
+  }
+
+  .ed {
+    grid-column: 1 / -1;
+    height: 520px;
+    border-left: 0;
+    border-top: 1px solid var(--eb-border);
+  }
+}
+
+@media (max-width: 900px) {
+  .eb {
+    position: relative;
+    grid-template-columns: 1fr;
+    height: auto;
+  }
+
+  .eb-main {
+    height: 480px;
+  }
+
+  /* 目录默认收起，由 bar 上的开关唤出为悬浮抽屉，不再占据代码上方空间 */
+  .eb-bar {
+    position: relative;
+    z-index: 40;
+  }
+
+  .eb-tree-toggle {
+    display: inline-flex;
+  }
+
+  .eb-tree {
+    position: absolute;
+    /* 紧贴工具条下边缘（与 --eb-head-h 同源） */
+    top: var(--eb-head-h);
+    bottom: 0;
+    left: 0;
+    width: 280px;
+    max-width: 86%;
+    height: auto;
+    z-index: 30;
+    border-right: 1px solid var(--eb-border);
+    border-bottom: 0;
+    box-shadow: 10px 0 28px rgba(15, 18, 25, 0.22);
+    transform: translateX(-105%);
+    visibility: hidden;
+    transition:
+      transform 0.22s ease,
+      visibility 0s linear 0.22s;
+  }
+
+  .eb-tree.is-open {
+    transform: translateX(0);
+    visibility: visible;
+    transition: transform 0.22s ease;
+  }
+
+  .eb-tree-scroll {
+    max-height: none;
+  }
+
+  .eb-tree-backdrop.is-open {
+    display: block;
+    position: absolute;
+    inset: 0;
+    z-index: 20;
+    background: rgba(15, 18, 25, 0.38);
+  }
+
+  .ed {
+    height: 560px;
+  }
+}
+
+@media (max-width: 400px) {
+  .eb-bar {
+    gap: 8px;
+    padding: 0 10px;
+  }
+
+  .eb-actions {
+    gap: 6px;
+  }
+}
+
+/* ===== 左目录 / 右调试面板折叠（>900px 为常驻栏模式；≤900 目录走抽屉） ===== */
+
+/* 调试面板隐藏在所有断点通用：列模板由各断点默认值兜底 */
+.eb.is-debug-collapsed .ed {
+  display: none;
+}
+
+/* 中屏（901–1480px）：目录折叠后只剩代码列，调试面板仍在下方跨列 */
+@media (min-width: 901px) and (max-width: 1480px) {
+  .eb.is-tree-collapsed {
+    grid-template-columns: 0px minmax(0, 1fr);
+  }
+}
+
+/* 宽屏（>1480px）：按折叠组合收掉对应 grid 轨道 */
+@media (min-width: 1481px) {
+  .eb.is-tree-collapsed {
+    grid-template-columns: 0px minmax(0, 1fr) var(--eb-debug-w);
+  }
+
+  .eb.is-debug-collapsed {
+    grid-template-columns: var(--eb-tree-w) minmax(0, 1fr) 0px;
+  }
+
+  .eb.is-tree-collapsed.is-debug-collapsed {
+    grid-template-columns: 0px minmax(0, 1fr) 0px;
+  }
+}
+
+/* 目录折叠后裁剪内容并移出可访问性树（仅常驻栏模式，窄屏抽屉不受影响） */
+@media (min-width: 901px) {
+  .eb.is-tree-collapsed .eb-tree {
+    width: 0;
+    min-width: 0;
+    overflow: hidden;
+    visibility: hidden;
+  }
+}

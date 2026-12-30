@@ -11,7 +11,7 @@ English | [简体中文](https://github.com/hfdy0935/fastapi-boot/blob/main/fast
 [![test](https://github.com/hfdy0935/fastapi-boot/actions/workflows/test.yml/badge.svg)](https://github.com/hfdy0935/fastapi-boot/actions/workflows/test.yml)
 [![build&publish](https://github.com/hfdy0935/fastapi-boot/actions/workflows/build_publish.yml/badge.svg)](https://github.com/hfdy0935/fastapi-boot/actions/workflows/build_publish.yml)
 [![coverage](https://img.shields.io/codecov/c/github/hfdy0935/fastapi-boot)](https://codecov.io/gh/hfdy0935/fastapi-boot)
-[![pypi](https://img.shields.io/badge/pypi-v0.0.54-blue)](https://pypi.org/project/fastapi-boot/)
+[![pypi](https://img.shields.io/badge/pypi-v0.0.55-blue)](https://pypi.org/project/fastapi-boot/)
 [![support-version](https://img.shields.io/badge/python-3.11%2B-orange)]()
 
 </div>
@@ -70,25 +70,32 @@ Run `python main.py` to start the server.
 
 ### Main Features Example
 
+fastapi-boot does not replace FastAPI — use `provide_app` to create the app and mount Controllers first, then keep adding native routes and `APIRouter`:
+
 ```py
 import uvicorn
+from fastapi import APIRouter
 from fastapi_boot.core import (
     Controller,
     Get,
     Injectable,
-    MCPTool,
     Post,
     provide_app,
 )
+from fastapi_boot.mcp_utils import MCPTool
+
+
+def get_user_data(user_id: int) -> dict:
+    return {'id': user_id, 'name': 'fastapi-boot'}
 
 
 @Injectable
 class UserService:
     def get(self, user_id: int) -> dict:
-        return {'id': user_id, 'name': 'fastapi-boot'}
+        return get_user_data(user_id)
 
 
-@Controller('/user')
+@Controller('/user', tags=['FastAPI Boot'])
 class UserController:
     service: UserService
 
@@ -102,49 +109,38 @@ class UserController:
         return {'current_user': self.service.get(0)}
 
 
+# Use provide_app to create the FastAPI instance and mount fastapi-boot views
 app = provide_app(controllers=[UserController])
 
 
-if __name__ == '__main__':
-    uvicorn.run('main:app', reload=True)
-```
-
-### Comparison with Plain FastAPI
-
-The same endpoints implemented with plain FastAPI:
-
-```py
-import uvicorn
-from fastapi import APIRouter, FastAPI
+# Add native FastAPI routes: same endpoints as above, only the prefix differs
+native_router = APIRouter(prefix='/native', tags=['FastAPI'])
 
 
-def get_user_data(user_id: int) -> dict:
-    return {'id': user_id, 'name': 'fastapi-boot'}
-
-
-app = FastAPI()
-mcp = app.mcp()
-
-user_router = APIRouter(prefix='/user')
-
-
-@mcp.tool(description='Get user info')
-@user_router.get('/{user_id}')
-async def get_user(user_id: int):
+@native_router.get('/{user_id}')
+async def native_get_user(user_id: int):
     return get_user_data(user_id)
 
 
-@user_router.post('/me')
-async def me():
+@native_router.post('/me')
+async def native_me():
     return {'current_user': get_user_data(0)}
 
 
-app.include_router(user_router)
+app.include_router(native_router)
 
 
 if __name__ == '__main__':
     uvicorn.run('main:app', reload=True)
 ```
+
+Swagger UI groups endpoints from both frameworks by `tags`:
+
+<p align="center">
+  <img src="https://raw.githubusercontent.com/hfdy0935/fastapi-boot/refs/heads/main/assets/swagger-mixed.png" width="720" alt="Swagger UI grouping FastAPI and FastAPI Boot endpoints by tags">
+</p>
+
+### Comparison with Plain FastAPI
 
 - **Route organization**: fastapi-boot groups endpoints in a `@Controller` class with `@Get`/`@Post` methods; plain FastAPI mounts standalone functions on an `APIRouter`.
 - **Dependency injection**: fastapi-boot registers the Service with `@Injectable` and declares `service: UserService` once on the class, shared by all endpoints; plain FastAPI calls a plain function directly (as projects grow, you manage instances yourself or declare `Depends` on each endpoint).
@@ -169,7 +165,7 @@ class UserDao:
 ## Documentation
 
 - Online docs: [English](https://hfdy0935.github.io/fastapi-boot/en/) · [中文](https://hfdy0935.github.io/fastapi-boot/)
-- Examples: [Feature examples](https://hfdy0935.github.io/fastapi-boot/en/examples/) · [Project structure (ordering system)](https://hfdy0935.github.io/fastapi-boot/en/examples/project-structure)
+- Examples: [API showcase](https://hfdy0935.github.io/fastapi-boot/en/examples/) · [Ordering system](https://hfdy0935.github.io/fastapi-boot/en/examples/order-system)
 - All API: [English](https://hfdy0935.github.io/fastapi-boot/en/api/) · [中文](https://hfdy0935.github.io/fastapi-boot/api/)
 - Release notes: [Release Notes](https://hfdy0935.github.io/fastapi-boot/en/release-notes/)
 - Feedback: [GitHub Issues](https://github.com/hfdy0935/fastapi-boot/issues)

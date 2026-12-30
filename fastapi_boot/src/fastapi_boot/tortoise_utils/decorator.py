@@ -1,6 +1,7 @@
 from collections.abc import Callable, Coroutine, Iterable
 from functools import wraps
 from inspect import signature
+from itertools import count
 import inspect
 import re
 from string import Formatter
@@ -26,10 +27,12 @@ def get_func_params_dict(func: Callable, *args, **kwds):
     for i, (k, v) in enumerate(signature(func).parameters.items()):
         if len(args) > i:
             res[k] = args[i]
+        elif k in kwds:
+            res[k] = kwds[k]
         elif v.default != inspect._empty:
             res[k] = v.default
         else:
-            res[k] = kwds.get(k)
+            res[k] = None
     return res
 
 
@@ -110,19 +113,11 @@ class Sql:
 
     def _interpolation2placeholder(self):
         """插值表达式转为占位符"""
-        # {xxx}替换为sql占位符
-        self.sql = self.placeholder.join(self.pattern.split(self.sql))
-        # 如果是pg，占位符改为$1、$2、...
         if self.is_postgresql:
-            cnt = 1
-
-            def fn(_):
-                nonlocal cnt
-                res = f'${cnt}'
-                cnt += 1
-                return res
-
-            self.sql = re.compile(f'{self.placeholder}').sub(fn, self.sql)
+            counter = count(1)
+            self.sql = self.pattern.sub(lambda _: f'${next(counter)}', self.sql)
+        else:
+            self.sql = self.pattern.sub(self.placeholder, self.sql)
 
     def fill(self, **kwds):
         """向sql语句中的占位符{}填充已知参数，**会直接替换**，不要填充不确定的值，防止sql注入

@@ -1,0 +1,445 @@
+/* ===== 右侧内置 API 调试面板（手写控件，配色跟随站点明暗主题） ===== */
+.ed {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  color: var(--eb-text);
+  border-left: 1px solid var(--eb-border);
+  background: var(--eb-bg);
+}
+
+.ed button {
+  font-family: inherit;
+}
+
+/* ---- 头部 ---- */
+.ed-head {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: var(--eb-head-h);
+  padding: 0 10px;
+  background: var(--eb-bg-bar);
+  border-bottom: 1px solid var(--eb-border);
+}
+
+.ed-title {
+  flex: none;
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  color: var(--eb-text);
+  white-space: nowrap;
+}
+
+.ed-mock-badge {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 6px;
+  border: 1px solid var(--eb-done-border);
+  border-radius: 5px;
+  background: var(--eb-ok-bg);
+  color: var(--eb-ok);
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  line-height: 1.5;
+  white-space: nowrap;
+}
+
+.ed-mock-dot {
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: currentColor;
+}
+
+.ed-head-actions {
+  margin-left: auto;
+  flex: none;
+  display: flex;
+  align-items: center;
+}
+
+.ed-reset-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--eb-muted);
+  font-size: 12px;
+  border-radius: 7px;
+  cursor: pointer;
+  transition:
+    color 0.15s ease,
+    background 0.15s ease;
+}
+
+.ed-reset-btn svg {
+  width: 13px;
+  height: 13px;
+}
+
+.ed-reset-btn:hover {
+  color: var(--eb-accent);
+  background: var(--eb-hover);
+}
+
+/* ---- 滚动主体 ---- */
+.ed-body {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 10px 10px 14px;
+  scrollbar-width: thin;
+  scrollbar-color: var(--eb-scroll-thumb) transparent;
+}
+
+.ed-body::-webkit-scrollbar {
+  width: 9px;
+}
+
+.ed-body::-webkit-scrollbar-thumb {
+  background: var(--eb-scroll-thumb);
+  border-radius: 8px;
+  border: 2px solid transparent;
+  background-clip: content-box;
+}
+
+.ed-app-section:not(:last-child) {
+  padding-bottom: 14px;
+  border-bottom: 1px solid var(--eb-border);
+}
+
+.ed-app-section + .ed-app-section {
+  margin-top: 22px;
+}
+
+.ed-app-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 4px;
+  padding: 6px 9px;
+  border-left: 3px solid var(--eb-accent);
+  border-radius: 7px;
+  background: var(--eb-bg-card);
+}
+
+.ed-app-code-btn {
+  width: 22px;
+  height: 22px;
+}
+
+.ed-app-title {
+  font-size: 12.5px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  color: var(--eb-accent);
+}
+
+.ed-app-count {
+  margin: 0 2px 6px;
+  font-size: 10.5px;
+  color: var(--eb-muted);
+}
+
+.ed-body::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.ed-count {
+  font-size: 11px;
+  color: var(--eb-faint);
+  margin: 2px 2px 8px;
+  letter-spacing: 0.03em;
+}
+
+/* 接口/表格展开动画：与目录树折叠一致（grid 行高 0fr ↔ 1fr，内容淡入） */
+.ed-collapse {
+  display: grid;
+  grid-template-rows: 0fr;
+  transition: grid-template-rows 0.26s cubic-bezier(0.22, 0.8, 0.28, 1);
+}
+
+.ed-op.is-open > .ed-collapse,
+.ed-table-item.is-open > .ed-collapse,
+.ed-tag-group.is-open > .ed-collapse {
+  grid-template-rows: 1fr;
+}
+
+.ed-collapse > .ed-collapse-inner {
+  min-height: 0;
+  overflow: hidden;
+  opacity: 0;
+  visibility: hidden;
+  transition:
+    opacity 0.2s ease,
+    visibility 0s linear 0.26s;
+}
+
+.ed-op.is-open > .ed-collapse > .ed-collapse-inner,
+.ed-table-item.is-open > .ed-collapse > .ed-collapse-inner,
+.ed-tag-group.is-open > .ed-collapse > .ed-collapse-inner {
+  opacity: 1;
+  visibility: visible;
+  transition:
+    opacity 0.2s ease 0.04s,
+    visibility 0s;
+}
+
+/* ---- 分组折叠 ---- */
+.ed-chevron {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 14px;
+  height: 14px;
+  color: var(--eb-faint);
+  transition:
+    transform 0.16s ease,
+    color 0.15s ease;
+}
+
+.ed-chevron svg {
+  width: 12px;
+  height: 12px;
+}
+
+.ed-tag-toggle,
+.ed-table-toggle {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  width: 100%;
+  padding: 5px 7px;
+  margin: 2px 0;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: inherit;
+  font-size: 12px;
+  text-align: left;
+  cursor: pointer;
+  transition: background 0.15s ease;
+}
+
+.ed-tag-toggle:hover,
+.ed-table-toggle:hover {
+  background: var(--eb-hover);
+}
+
+.ed-tag-group.is-open > .ed-tag-toggle,
+.ed-table-item.is-open > .ed-table-toggle {
+  background: var(--eb-bg-card);
+}
+
+.ed-tag-group.is-open > .ed-tag-toggle .ed-chevron,
+.ed-table-item.is-open > .ed-table-toggle .ed-chevron {
+  color: var(--eb-gold);
+  transform: rotate(90deg);
+}
+
+.ed-tag-title {
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  color: var(--eb-muted);
+  text-transform: uppercase;
+}
+
+.ed-tag-group.is-open .ed-tag-title {
+  color: var(--eb-gold);
+}
+
+.ed-tag-count {
+  margin-left: auto;
+  font-size: 10px;
+  line-height: 16px;
+  color: var(--eb-muted);
+  transition: color 0.15s ease;
+}
+
+.ed-tag-group.is-open .ed-tag-count,
+.ed-table-item.is-open .ed-tag-count {
+  color: var(--eb-gold);
+}
+
+.ed-tag-ops {
+  padding: 4px 0 4px 4px;
+}
+
+/* ---- 数据库表浏览 ---- */
+.ed-tables {
+  margin-top: 12px;
+  padding-top: 10px;
+  border-top: 1px solid var(--eb-border);
+}
+
+.ed-table-count {
+  margin-bottom: 2px;
+  color: var(--eb-muted);
+}
+
+.ed-tag-icon,
+.ed-table-icon {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 13px;
+  height: 13px;
+  color: var(--eb-muted);
+  transition: color 0.15s ease;
+}
+
+.ed-tag-icon svg,
+.ed-table-icon svg {
+  width: 100%;
+  height: 100%;
+}
+
+.ed-tag-group.is-open .ed-tag-icon,
+.ed-table-item.is-open .ed-table-icon {
+  color: var(--eb-gold);
+}
+
+.ed-table-name {
+  font-family: var(--eb-font);
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--eb-muted);
+  transition: color 0.15s ease;
+}
+
+.ed-table-item.is-open .ed-table-name {
+  color: var(--eb-gold);
+}
+
+.ed-table-empty {
+  margin: 4px 0 10px;
+  padding: 10px;
+  border: 1px dashed var(--eb-border);
+  border-radius: 8px;
+  font-size: 11px;
+  color: var(--eb-faint);
+  text-align: center;
+}
+
+.ed-table-wrap {
+  margin: 4px 0 10px;
+  border: 1px solid var(--eb-border);
+  border-radius: 8px;
+  overflow-x: auto;
+  background: var(--eb-bg);
+  scrollbar-width: thin;
+  scrollbar-color: var(--eb-scroll-thumb) transparent;
+}
+
+/* 提高特异性覆盖 rspress 文档全局 table 样式（display:block / 斑马纹 / 单元格边框） */
+.ed .ed-table {
+  display: table;
+  width: 100%;
+  /* 列少时铺满面板，列多时按内容宽度横向滚动，不挤压变形 */
+  min-width: max-content;
+  border-collapse: collapse;
+  border: 0;
+  margin: 0;
+  overflow: visible;
+  font-size: 11px;
+  line-height: 1.4;
+}
+
+.ed .ed-table tr {
+  border: 0;
+  background: transparent;
+  transition: none;
+}
+
+.ed .ed-table tbody tr:nth-child(2n) {
+  background: transparent;
+}
+
+.ed .ed-table th {
+  padding: 6px 8px;
+  text-align: center;
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--eb-faint);
+  background: var(--eb-bg-tree);
+  border: 0;
+  border-bottom: 1px solid var(--eb-border);
+  white-space: nowrap;
+}
+
+.ed-th-inner {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  vertical-align: middle;
+}
+
+.ed-pk-tag {
+  display: inline-block;
+  font-size: 8px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  line-height: 1;
+  padding: 2px 4px;
+  border-radius: 3px;
+  color: var(--eb-gold);
+  background: var(--eb-gold-soft);
+  cursor: default;
+}
+
+.ed .ed-table td {
+  padding: 6px 8px;
+  text-align: center;
+  font-family: var(--eb-font);
+  font-size: 11px;
+  line-height: 1.4;
+  color: var(--eb-text);
+  border: 0;
+  border-bottom: 1px solid var(--eb-border);
+  white-space: nowrap;
+}
+
+.ed .ed-table th:first-child,
+.ed .ed-table td:first-child {
+  padding-left: 10px;
+}
+
+.ed .ed-table th:last-child,
+.ed .ed-table td:last-child {
+  padding-right: 10px;
+}
+
+.ed .ed-table th.is-num,
+.ed .ed-table td.is-num {
+  font-variant-numeric: tabular-nums;
+}
+
+.ed .ed-table tbody tr:last-child td {
+  border-bottom: 0;
+}
+
+.ed .ed-table tbody tr:hover td {
+  background: var(--eb-bg-card);
+}
+
+.ed-cell-null {
+  color: var(--eb-faint);
+  font-style: italic;
+}

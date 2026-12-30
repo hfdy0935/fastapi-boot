@@ -17,9 +17,10 @@ pip install "fastapi-boot[db-all]"       # 全部
 
 ## 示例项目
 
-最小示例的结构：根目录只有 `main.py`（创建应用并注册 `RegisterTortoise` lifespan）与 `src/` 目录，其余代码都在 `src/` 下：
+最小示例的结构：根目录只有启动入口 `main.py` 与 `src/` 目录，其余代码都在 `src/` 下：
 
-- `main.py`：创建 `RegisterTortoise`，用 `@asynccontextmanager` 定义 lifespan 在其中 `async with _register: yield`，再通过 `provide_app(FastAPI(lifespan=lifespan), controllers=[UserController])` 组装应用；末尾用 `if __name__ == '__main__': uvicorn.run('main:app', reload=True)` 启动，在根目录执行 `python main.py`（或 `uvicorn main:app`）即可运行。
+- `main.py`：仅作为启动入口，用 `if __name__ == '__main__': uvicorn.run('src.app:app', reload=True)` 启动，先 `cd example_projects/tortoise_demo` 再执行 `python main.py`（或 `uvicorn src.app:app`）即可运行。
+- `src/app.py`：创建 `RegisterTortoise`，用 `@asynccontextmanager` 定义 lifespan 在其中 `async with _register: yield`，再通过 `provide_app(FastAPI(lifespan=lifespan), controllers=[UserController])` 组装应用。
 - `src/config.py`：数据库连接与模型模块配置。
 - `src/model.py`：`User` 模型（`Meta.table = 'user'`）。
 - `src/schema.py`：`UserVO` / `UserDTO`。

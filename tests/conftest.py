@@ -3,7 +3,33 @@ from fastapi.testclient import TestClient
 import pytest
 import pytest_asyncio
 from tortoise import Tortoise
-from src.test_project.app import app
+from fixture.app import app
+
+from fastapi_boot.core.stores import (
+    app_task_store,
+    dep_store,
+    use_dep_record_store,
+)
+
+
+@pytest.fixture(autouse=True)
+def isolate_global_stores():
+    """每个测试用例结束后还原全局 Store，避免测试间相互污染。"""
+    type_deps = dep_store.type_deps.copy()
+    name_deps = {tp: dict(names) for tp, names in dep_store.name_deps.items()}
+    tasks = {key: list(task_list) for key, task_list in app_task_store.tasks.items()}
+    use_dep_ids = set(use_dep_record_store.record)
+
+    yield
+
+    dep_store.type_deps.clear()
+    dep_store.type_deps.update(type_deps)
+    dep_store.name_deps.clear()
+    dep_store.name_deps.update(name_deps)
+    app_task_store.tasks.clear()
+    app_task_store.tasks.update(tasks)
+    use_dep_record_store.record.clear()
+    use_dep_record_store.record.update(use_dep_ids)
 
 
 @pytest.fixture(scope='module')
@@ -39,7 +65,7 @@ def test_app2_async_client():
 async def init_db():
     await Tortoise.init(
         db_url='sqlite://:memory:',
-        modules={'models': ['src.test_project.app1.modules.tortoise.model']},
+        modules={'models': ['app1.src.tortoise.model']},
     )
     await Tortoise.generate_schemas()
     yield

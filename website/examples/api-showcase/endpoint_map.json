@@ -1,0 +1,156 @@
+{
+  "app1": {
+    "GET /cbv": {
+      "file": "app1/src/routing/cbv.py",
+      "startLine": 17,
+      "endLine": 20
+    },
+    "GET /cbv/multi": {
+      "file": "app1/src/routing/cbv.py",
+      "startLine": 22,
+      "endLine": 25
+    },
+    "POST /cbv/multi": {
+      "file": "app1/src/routing/cbv.py",
+      "startLine": 22,
+      "endLine": 25
+    },
+    "HEAD /cbv/head": {
+      "file": "app1/src/routing/cbv.py",
+      "startLine": 27,
+      "endLine": 30
+    },
+    "PATCH /cbv/patch": {
+      "file": "app1/src/routing/cbv.py",
+      "startLine": 32,
+      "endLine": 35
+    },
+    "OPTIONS /cbv/options": {
+      "file": "app1/src/routing/cbv.py",
+      "startLine": 37,
+      "endLine": 40
+    },
+    "TRACE /cbv/trace": {
+      "file": "app1/src/routing/cbv.py",
+      "startLine": 42,
+      "endLine": 45
+    },
+    "POST /cbv/prefix1/prefix2/prefix3/prefix4/prefix5/prefix6/prefix7": {
+      "file": "app1/src/routing/cbv.py",
+      "startLine": 62,
+      "endLine": 65
+    },
+    "GET /bare": {
+      "file": "app1/src/routing/fbv.py",
+      "startLine": 6,
+      "endLine": 9
+    },
+    "PUT /fbv": {
+      "file": "app1/src/routing/fbv.py",
+      "startLine": 13,
+      "endLine": 16
+    },
+    "GET /mcp1/get": {
+      "file": "app1/src/routing/fbv.py",
+      "startLine": 19,
+      "endLine": 22
+    },
+    "GET /di/greet": {
+      "file": "app1/src/di/controller.py",
+      "startLine": 15,
+      "endLine": 26
+    },
+    "GET /items/{item_id}": {
+      "file": "app1/src/common_dependency/controller.py",
+      "startLine": 16,
+      "endLine": 19
+    },
+    "GET /middleware/local": {
+      "file": "app1/src/middleware/controller.py",
+      "startLine": 29,
+      "endLine": 33
+    },
+    "GET /middleware/scoped/local": {
+      "file": "app1/src/middleware/controller.py",
+      "startLine": 47,
+      "endLine": 50
+    },
+    "GET /hello": {
+      "file": "app1/src/subapp/controller.py",
+      "startLine": 7,
+      "endLine": 10
+    },
+    "GET /mcp/greet": {
+      "file": "app1/src/mcp/controller.py",
+      "startLine": 8,
+      "endLine": 12
+    },
+    "GET /mcp/echo/{text}": {
+      "file": "app1/src/mcp/controller.py",
+      "startLine": 16,
+      "endLine": 20
+    },
+    "GET /mcp-bare": {
+      "file": "app1/src/mcp/fbv.py",
+      "startLine": 7,
+      "endLine": 11
+    },
+    "GET /mcp-fbv/get": {
+      "file": "app1/src/mcp/fbv.py",
+      "startLine": 15,
+      "endLine": 19
+    },
+    "GET /user/all": {
+      "file": "app1/src/tortoise/controller.py",
+      "startLine": 13,
+      "endLine": 17
+    },
+    "GET /user/cnt": {
+      "file": "app1/src/tortoise/controller.py",
+      "startLine": 19,
+      "endLine": 23
+    },
+    "GET /user": {
+      "file": "app1/src/tortoise/controller.py",
+      "startLine": 25,
+      "endLine": 29
+    },
+    "POST /user": {
+      "file": "app1/src/tortoise/controller.py",
+      "startLine": 31,
+      "endLine": 35
+    },
+    "PUT /user": {
+      "file": "app1/src/tortoise/controller.py",
+      "startLine": 37,
+      "endLine": 41
+    },
+    "DELETE /user/all": {
+      "file": "app1/src/tortoise/controller.py",
+      "startLine": 43,
+      "endLine": 47
+    },
+    "DELETE /user": {
+      "file": "app1/src/tortoise/controller.py",
+      "startLine": 49,
+      "endLine": 53
+    }
+  },
+  "app2": {
+    "GET /hello": {
+      "file": "app2/src/demo/controller.py",
+      "startLine": 7,
+      "endLine": 10
+    },
+    "GET /user/{user_id}": {
+      "file": "app2/app.py",
+      "startLine": 17,
+      "endLine": 22
+    },
+    "GET /mcp/user/{user_id}": {
+      "file": "app2/src/mcp/tools.py",
+      "startLine": 11,
+      "endLine": 17
+    }
+  }
+}

@@ -6,7 +6,6 @@ from .helper import (
     use_ws_middleware,
     inject,
 )
-from .mcp import MCPTool
 from .routing import (
     Controller,
     Delete,

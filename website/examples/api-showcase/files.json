@@ -1,0 +1,113 @@
+{
+  "name": "api_showcase",
+  "files": [
+    {
+      "path": "app.py",
+      "content": "from contextlib import asynccontextmanager\n\nfrom fastapi import FastAPI\nfrom app1.app import app as app1\nfrom app2.app import app as app2\nfrom event import lifespan\n\n\n@asynccontextmanager\nasync def root_lifespan(root_app: FastAPI):\n    # mount 不会执行子 app 的 lifespan，需在这里显式进入，否则子 app 中 FastMCP 的 task group 不会初始化\n    async with lifespan(root_app):\n        async with app1.router.lifespan_context(app1):\n            async with app2.router.lifespan_context(app2):\n                yield\n\n\n# 包装app\napp = FastAPI(lifespan=root_lifespan)\napp.mount('/app1', app1)\napp.mount('/app2', app2)\n"
+    },
+    {
+      "path": "app1/app.py",
+      "content": "from fastapi_boot.core import provide_app\nfrom .src.routing.cbv import EndpointController\nfrom .src.routing.fbv import fbv_controllers\nfrom .src.routing.websocket import WebSocketController\nfrom .src.di.controller import DIController\nfrom .src.common_dependency.controller import ItemController\nfrom .src.middleware.controller import MiddlewareController\nfrom .src.subapp.controller import SubAppController\nfrom .src.mcp.controller import MCPController\nfrom .src.mcp.fbv import mcp_fbv_controllers\nfrom .src.tortoise.controller import UserController\n\n# 注册顺序与文档教程章节顺序保持一致：\n# 路由与视图 → 依赖注入 → 公共依赖 → 中间件 → 子应用 → MCP → Tortoise\napp = provide_app(\n    controllers=[\n        EndpointController,\n        *fbv_controllers,\n        WebSocketController,\n        DIController,\n        ItemController,\n        MiddlewareController,\n        SubAppController,\n        MCPController,\n        *mcp_fbv_controllers,\n        UserController,\n    ]\n)\n"
+    },
+    {
+      "path": "app1/config.py",
+      "content": "from typing import Final\n\n\nclass TortoiseConfig:\n    db_url: Final[str] = 'sqlite://:memory:'\n    modules: Final[list[str]] = ['app1.src.tortoise.model']\n"
+    },
+    {
+      "path": "app1/src/common_dependency/controller.py",
+      "content": "from fastapi_boot.core import Controller, Get, Prefix, use_dep\nfrom shared import BaseResp\nfrom .hooks import use_item_exists\nfrom .service import ItemService\n\n\n@Controller('/items', tags=['公共依赖'])\nclass ItemController:\n    @Prefix()\n    class ValidatedItemController:\n        # 嵌套层不继承外层属性，需要各自声明注入\n        item_service: ItemService\n        # use_dep 声明在嵌套层，仅本层接口做路径参数校验\n        item_id = use_dep(use_item_exists)\n\n        @Get('/{item_id}', response_model=BaseResp[str])\n        async def get_item(self):\n            \"\"\"use_dep 校验路径参数后返回物品名\"\"\"\n            return BaseResp(data=self.item_service.name(self.item_id))\n"
+    },
+    {
+      "path": "app1/src/common_dependency/hooks.py",
+      "content": "from typing import Annotated\n\nfrom fastapi import HTTPException, Path\nfrom fastapi_boot.core import inject\n\nfrom .service import ItemService\n\n\ndef use_item_exists(item_id: Annotated[int, Path()]) -> int:\n    \"\"\"确保路径参数对应的物品存在，不存在时返回 404\"\"\"\n    item_service = inject(ItemService)\n    if not item_service.exist(item_id):\n        raise HTTPException(status_code=404, detail='Item Not Found')\n    return item_id\n"
+    },
+    {
+      "path": "app1/src/common_dependency/service.py",
+      "content": "from fastapi_boot.core import Injectable\n\n\n@Injectable\nclass ItemService:\n    def __init__(self) -> None:\n        self.items = {1: '苹果', 2: '香蕉'}\n\n    def exist(self, item_id: int) -> bool:\n        return item_id in self.items\n\n    def name(self, item_id: int) -> str:\n        return self.items[item_id]\n"
+    },
+    {
+      "path": "app1/src/di/controller.py",
+      "content": "from typing import Annotated\n\nfrom fastapi_boot.core import Controller, Get, inject\nfrom shared import BaseResp\nfrom .service import ChineseGreeter, EnglishGreeter, GreetingPack\n\n\n@Controller('/di', tags=['依赖注入'])\nclass DIController:\n    # 类属性命名注入\n    english: Annotated[EnglishGreeter, 'english']\n    # 构造函数注入了 Bean 集合的服务\n    pack: GreetingPack\n\n    @Get('/greet', response_model=BaseResp[str])\n    def greet(self, name: str):\n        \"\"\"命名依赖注入与集合注入示例\"\"\"\n        chinese = inject(ChineseGreeter, 'chinese')\n        text = ' / '.join(\n            [\n                self.english.greet(name),\n                chinese.greet(name),\n                '/'.join(self.pack.all_text()),\n            ]\n        )\n        return BaseResp(data=text)\n"
+    },
+    {
+      "path": "app1/src/di/service.py",
+      "content": "from typing import Annotated\n\nfrom fastapi_boot.core import Bean, Injectable\n\n\nclass GreetingConfig:\n    def __init__(self, prefix: str) -> None:\n        self.prefix = prefix\n\n\n# 无名 @Bean：按类型注册，供按类型注入\n@Bean\ndef default_greeting_config() -> GreetingConfig:\n    return GreetingConfig('hello')\n\n\nclass Greeting:\n    def __init__(self, text: str) -> None:\n        self.text = text\n\n\n# 命名 @Bean：按类型 + 名字注册\n@Bean('hello')\ndef hello_greeting() -> Greeting:\n    return Greeting('hello')\n\n\n@Bean('你好')\ndef chinese_greeting() -> Greeting:\n    return Greeting('你好')\n\n\n# 命名 Bean 也可以是一个集合，用于构造函数注入 list[T]\n@Bean('问候语')\ndef greeting_list(\n    h: Annotated[Greeting, 'hello'], c: Annotated[Greeting, '你好']\n) -> list[Greeting]:\n    return [h, c]\n\n\n# 类属性注入 + 命名注入\n@Injectable('english')\nclass EnglishGreeter:\n    config: GreetingConfig\n\n    def greet(self, name: str) -> str:\n        return f'{self.config.prefix}, {name}'\n\n\n# 构造函数参数注入：按类型 + 名字解析\n@Injectable('chinese')\nclass ChineseGreeter:\n    def __init__(self, greeting: Annotated[Greeting, '你好']) -> None:\n        self.greeting = greeting\n\n    def greet(self, name: str) -> str:\n        return f'{self.greeting.text}，{name}'\n\n\n# 构造函数注入命名 Bean 集合\n@Injectable\nclass GreetingPack:\n    def __init__(self, greetings: Annotated[list[Greeting], '问候语']) -> None:\n        self.greetings = greetings\n\n    def all_text(self) -> list[str]:\n        return [greeting.text for greeting in self.greetings]\n"
+    },
+    {
+      "path": "app1/src/mcp/controller.py",
+      "content": "from fastapi_boot.core import Controller, Get, Prefix\nfrom fastapi_boot.mcp_utils import MCPTool\nfrom shared import BaseResp\n\n\n@Controller('/mcp', tags=['MCP'])\nclass MCPController:\n    @MCPTool('greet_tool')\n    @Get('/greet', response_model=BaseResp[str])\n    async def greet(self, name: str):\n        \"\"\"MCP 问候接口\"\"\"\n        return BaseResp(data=f'hello {name}')\n\n    @Prefix()\n    class EchoMCPController:\n        @MCPTool()\n        @Get('/echo/{text}', response_model=BaseResp[dict[str, str]])\n        async def echo(self, text: str):\n            \"\"\"MCP 回显接口\"\"\"\n            return BaseResp(data={'text': text})\n"
+    },
+    {
+      "path": "app1/src/mcp/fbv.py",
+      "content": "from fastapi_boot.core import Controller, Get\nfrom fastapi_boot.mcp_utils import MCPTool\nfrom shared import BaseResp\n\n\n# 模块顶层 FBV：直接挂在应用上，路径不带 Controller 前缀\n@MCPTool()\n@Get('/mcp-bare', response_model=BaseResp[dict[str, str]], tags=['MCP'])\ndef mcp_bare_get(q: str):\n    \"\"\"MCP 顶层 FBV 接口\"\"\"\n    return BaseResp(data={'q': q})\n\n\n# 链式 FBV：挂在 Controller 上，共享 Controller 前缀\n@MCPTool()\n@Controller('/mcp-fbv', tags=['MCP']).get('/get', response_model=BaseResp[str])\ndef mcp_fbv_get():\n    \"\"\"MCP 链式 FBV 接口\"\"\"\n    return BaseResp(data='mcp_fbv_get')\n\n\nmcp_fbv_controllers = [mcp_bare_get, mcp_fbv_get]\n"
+    },
+    {
+      "path": "app1/src/middleware/controller.py",
+      "content": "from fastapi import WebSocket\nfrom fastapi_boot.core import (\n    Controller,\n    Get,\n    Prefix,\n    WS,\n    use_http_middleware,\n    use_ws_middleware,\n)\nfrom shared import BaseResp\nfrom .middleware import (\n    counter_plus_one_http_middleware1,\n    counter_plus_one_http_middleware2,\n    scoped_http_middleware,\n    counter_minus_one_websocket_middleware,\n)\n\n\n@Controller('/middleware', tags=['中间件'])\nclass MiddlewareController:\n    http_middlewares = use_http_middleware(\n        counter_plus_one_http_middleware1,\n        counter_plus_one_http_middleware2,\n    )\n    ws_middlewares = use_ws_middleware(\n        counter_minus_one_websocket_middleware, only_message=True\n    )\n\n    @Get('/local', response_model=BaseResp[str])\n    def get_local(self):\n        \"\"\"HTTP 中间件接口\"\"\"\n        print('endpoint /middleware/local')\n        return BaseResp(data='ok')\n\n    @WS('/websocket')\n    async def ws_local(self, websocket: WebSocket):\n        \"\"\"WebSocket 中间件接口\"\"\"\n        await websocket.accept()\n        await websocket.send_json({\"msg\": \"Hello WebSocket\"})\n        await websocket.close()\n\n    # @Prefix 块内的中间件只作用于本层直接定义的接口，与上层隔离\n    @Prefix('/scoped')\n    class ScopedMiddlewareController:\n        scoped_middlewares = use_http_middleware(scoped_http_middleware)\n\n        @Get('/local', response_model=BaseResp[str])\n        def get_scoped_local(self):\n            \"\"\"Prefix 块内中间件接口\"\"\"\n            return BaseResp(data='scoped ok')\n"
+    },
+    {
+      "path": "app1/src/middleware/middleware.py",
+      "content": "from collections.abc import Callable, Coroutine\nfrom typing import Any\nfrom fastapi import Request, Response, WebSocket\nfrom shared import MiddlewareCounter\n\n\nasync def counter_plus_one_http_middleware1(\n    request: Request, call_next: Callable[[Request], Coroutine[Any, Any, Response]]\n) -> Response:\n    MiddlewareCounter.count += 1\n    print('mid1 before')\n    response = await call_next(request)\n    print('mid1 after')\n    return response\n\n\nasync def counter_plus_one_http_middleware2(\n    request: Request, call_next: Callable[[Request], Coroutine[Any, Any, Response]]\n) -> Response:\n    MiddlewareCounter.count += 1\n    print('mid2 before')\n    response = await call_next(request)\n    print('mid2 after')\n    return response\n\n\nasync def scoped_http_middleware(\n    request: Request, call_next: Callable[[Request], Coroutine[Any, Any, Response]]\n) -> Response:\n    MiddlewareCounter.count += 10\n    print('scoped mid before')\n    response = await call_next(request)\n    print('scoped mid after')\n    return response\n\n\nasync def counter_minus_one_websocket_middleware(\n    ws: WebSocket, call_next: Callable[[WebSocket], Coroutine[Any, Any, None]]\n) -> None:\n    MiddlewareCounter.count -= 1\n    await call_next(ws)\n"
+    },
+    {
+      "path": "app1/src/routing/cbv.py",
+      "content": "from fastapi_boot.core import (\n    Controller,\n    Get,\n    Head,\n    Options,\n    Patch,\n    Post,\n    Prefix,\n    Req,\n    Trace,\n)\nfrom shared import BaseResp\n\n\n@Controller('/cbv', tags=['路由与视图'])\nclass EndpointController:\n    @Get(response_model=BaseResp[str])\n    def cbv_get(self):\n        \"\"\"CBV 基础 GET 接口\"\"\"\n        return BaseResp(data='cbv_get')\n\n    @Req('/multi', methods=['GET', 'POST'], response_model=BaseResp[str])\n    def multi_method(self):\n        \"\"\"多方法路由接口\"\"\"\n        return BaseResp(data='multi_method')\n\n    @Head('/head')\n    def cbv_head(self):\n        \"\"\"HEAD 接口（无响应体）\"\"\"\n        return None\n\n    @Patch('/patch', response_model=BaseResp[str])\n    def cbv_patch(self):\n        \"\"\"PATCH 接口\"\"\"\n        return BaseResp(data='patch')\n\n    @Options('/options', response_model=BaseResp[str])\n    def cbv_options(self):\n        \"\"\"OPTIONS 接口\"\"\"\n        return BaseResp(data='options')\n\n    @Trace('/trace', response_model=BaseResp[str])\n    def cbv_trace(self):\n        \"\"\"TRACE 接口\"\"\"\n        return BaseResp(data='trace')\n\n    # 演示 @Prefix 可以任意层级嵌套，路径会逐层拼接\n    @Prefix('/prefix1')\n    class _:\n        @Prefix('/prefix2')\n        class _:\n            @Prefix('/prefix3')\n            class _:\n                @Prefix('/prefix4')\n                class _:\n                    @Prefix('/prefix5')\n                    class _:\n                        @Prefix('/prefix6')\n                        class _:\n                            @Prefix('/prefix7')\n                            class _:\n                                @Post(response_model=BaseResp[str])\n                                async def cbv_prefix_post(self):\n                                    \"\"\"多层 Prefix 嵌套接口\"\"\"\n                                    return BaseResp(data='cbv_prefix_post')\n"
+    },
+    {
+      "path": "app1/src/routing/fbv.py",
+      "content": "from fastapi_boot.core import Controller, Get\nfrom shared import BaseResp\n\n\n# 模块顶层 FBV：直接挂在应用上，路径不带 Controller 前缀\n@Get('/bare', response_model=BaseResp[dict[str, str]], tags=['路由与视图'])\ndef bare_get(q: str):\n    \"\"\"顶层 FBV 接口\"\"\"\n    return BaseResp(data={'q': q})\n\n\n# 链式 FBV：挂在 Controller 上，共享 Controller 前缀\n@Controller('/fbv', tags=['路由与视图']).put('', response_model=BaseResp[str])\nasync def fbv_put():\n    \"\"\"链式 FBV 接口\"\"\"\n    return BaseResp(data='fbv_put')\n\n\n@Controller('/mcp1', tags=['路由与视图']).get('/get', response_model=BaseResp[dict[str, str]])\ndef get_mcp1(name: str):\n    \"\"\"链式 Controller GET 接口\"\"\"\n    return BaseResp(data={'name': name})\n\n\nfbv_controllers = [bare_get, fbv_put, get_mcp1]\n"
+    },
+    {
+      "path": "app1/src/routing/websocket.py",
+      "content": "from fastapi import WebSocket\nfrom fastapi_boot.core import Controller, WS\n\n\n@Controller('/websocket')\nclass WebSocketController:\n    @WS()\n    async def ws_hello(self, websocket: WebSocket):\n        \"\"\"WebSocket 问候接口\"\"\"\n        await websocket.accept()\n        await websocket.send_json({\"msg\": \"Hello WebSocket\"})\n        await websocket.close()\n"
+    },
+    {
+      "path": "app1/src/subapp/controller.py",
+      "content": "from fastapi_boot.core import Controller, Get\nfrom shared import BaseResp\n\n\n@Controller('/hello', tags=['子应用'])\nclass SubAppController:\n    @Get(response_model=BaseResp[str])\n    def hello(self):\n        \"\"\"app1 子应用接口\"\"\"\n        return BaseResp(data='world from subapp1')\n"
+    },
+    {
+      "path": "app1/src/tortoise/controller.py",
+      "content": "from typing import Annotated\nfrom fastapi import Query\nfrom fastapi_boot.core import Controller, Get, Post, Put, Delete\nfrom shared import BaseResp\nfrom .service import UserService\nfrom .model import UserDTO, UserVO\n\n\n@Controller('/user', tags=['Tortoise'])\nclass UserController:\n    user_service: UserService\n\n    @Get('/all', response_model=BaseResp[list[UserVO]])\n    async def get_all_user(self):\n        \"\"\"查询全部用户\"\"\"\n        users = await self.user_service.get_all()\n        return BaseResp(data=users)\n\n    @Get('/cnt', response_model=BaseResp[int])\n    async def get_user_cnt(self):\n        \"\"\"统计用户数量\"\"\"\n        cnt = await self.user_service.count()\n        return BaseResp(data=cnt)\n\n    @Get(response_model=BaseResp[list[UserVO]])\n    async def get_user_by_name(self, name: Annotated[str, Query(description='用户名')]):\n        \"\"\"查询用户\"\"\"\n        users = await self.user_service.get_by_name(name)\n        return BaseResp(data=users)\n\n    @Post(response_model=BaseResp[int])\n    async def create_user(self, dto: UserDTO):\n        \"\"\"创建用户\"\"\"\n        line_cnt = await self.user_service.create(dto)\n        return BaseResp(data=line_cnt)\n\n    @Put(response_model=BaseResp[int])\n    async def update_user_age(self, dto: UserDTO):\n        \"\"\"更新用户年龄\"\"\"\n        cnt = await self.user_service.update_age(dto)\n        return BaseResp(data=cnt)\n\n    @Delete('/all', response_model=BaseResp[int])\n    async def clear_users(self):\n        \"\"\"清空用户\"\"\"\n        cnt = await self.user_service.clear()\n        return BaseResp(data=cnt)\n\n    @Delete(response_model=BaseResp[int])\n    async def delete_by_name(self, name: Annotated[str, Query(description='用户名')]):\n        \"\"\"删除用户\"\"\"\n        cnt = await self.user_service.delete_by_name(name)\n        return BaseResp(data=cnt)\n"
+    },
+    {
+      "path": "app1/src/tortoise/dao.py",
+      "content": "from fastapi_boot.core import Injectable\nfrom fastapi_boot.tortoise_utils import Sql, Select, Insert, Update, Delete\n\nfrom .model import User, UserDTO, UserVO\n\n\n# 函数装饰器\n@Select('select * from {user}').fill(user=User.Meta.table)\nasync def get_all_user() -> list[UserVO]: ...\n\n\n# 函数调用\nasync def get_user_by_name(name: str) -> list[UserVO]:\n    return await (\n        Select('select * from {user} where name={name}')\n        .fill(user=User.Meta.table)\n        .execute(list[UserVO], name=name)\n    )\n\n\nasync def count_user() -> int:\n    _, rows = await (\n        Sql('select count(*) as cnt from {table}')\n        .fill(table=User.Meta.table)\n        .execute()\n    )\n    return rows[0]['cnt']\n\n\n@Injectable\nclass UserDao:\n\n    # 方法装饰器\n    @Insert(\"\"\"\n    insert into {table} (name,age) values({user.name}, {user.age})\n    \"\"\").fill(table=User.Meta.table)\n    async def create(self, user: UserDTO) -> int: ...\n\n    @Update('update {table} set age={user.age} where name={user.name}').fill(\n        table=User.Meta.table\n    )\n    async def update_age(self, user: UserDTO) -> int: ...\n\n    async def delete_by_name(self, name: str) -> int:\n        return await (\n            Delete('delete from {table} where name={name}')\n            .fill(table=User.Meta.table)\n            .execute(name=name)\n        )\n\n    @Delete('delete from {table}').fill(table=User.Meta.table)\n    async def clear(self) -> int: ...\n"
+    },
+    {
+      "path": "app1/src/tortoise/model.py",
+      "content": "from pydantic import BaseModel\nfrom tortoise import Model, fields\n\n\nclass User(Model):\n    id = fields.IntField(primary_key=True, generated=True)\n    name = fields.CharField(max_length=20)\n    age = fields.IntField()\n\n    class Meta:\n        table = 'user'\n\n\nclass UserVO(BaseModel):\n    id: int\n    name: str\n    age: int\n\n\nclass UserDTO(UserVO): ...\n"
+    },
+    {
+      "path": "app1/src/tortoise/service.py",
+      "content": "from fastapi_boot.core import Injectable\nfrom .dao import (\n    UserDao,\n    get_all_user,\n    get_user_by_name,\n    count_user,\n)\nfrom .model import UserDTO, UserVO\n\n\n@Injectable\nclass UserService:\n    user_dao: UserDao\n\n    async def get_all(self) -> list[UserVO]:\n        return await get_all_user()\n\n    async def get_by_name(self, name: str) -> list[UserVO]:\n        return await get_user_by_name(name)\n\n    async def count(self) -> int:\n        return await count_user()\n\n    async def create(self, user: UserDTO) -> int:\n        return await self.user_dao.create(user)\n\n    async def update_age(self, user: UserDTO) -> int:\n        return await self.user_dao.update_age(user)\n\n    async def delete_by_name(self, name: str) -> int:\n        return await self.user_dao.delete_by_name(name)\n\n    async def clear(self) -> int:\n        return await self.user_dao.clear()\n"
+    },
+    {
+      "path": "app2/app.py",
+      "content": "from typing import Annotated\n\nfrom fastapi import FastAPI, Path\n\nfrom fastapi_boot.core import provide_app\nfrom shared import BaseResp\nfrom .src.demo.controller import SubAppController\nfrom .src.demo.model import User, make_user\nfrom .src.mcp.tools import register_mcp_tools\n\napp = FastAPI()\n# 显式传入自定义 FastMCP 实例，演示与原生 @mcp.tool 共用\nmcp = app.mcp()\nprovide_app(app=app, controllers=[SubAppController], mcp=mcp)\n\n\n@app.get('/user/{user_id}', response_model=BaseResp[User], tags=['MCP'])\ndef get_user(\n    user_id: Annotated[str, Path()], position: str\n) -> BaseResp[User]:\n    \"\"\"查询用户信息\"\"\"\n    return BaseResp.ok(data=make_user(user_id, position))\n\n\nregister_mcp_tools(app, mcp)\n"
+    },
+    {
+      "path": "app2/src/demo/controller.py",
+      "content": "from fastapi_boot.core import Controller, Get\nfrom shared import BaseResp\n\n\n@Controller('/hello', tags=['子应用'])\nclass SubAppController:\n    @Get(response_model=BaseResp[str])\n    def hello(self):\n        \"\"\"app2 子应用接口\"\"\"\n        return BaseResp(data='world from subapp2')\n"
+    },
+    {
+      "path": "app2/src/demo/model.py",
+      "content": "from pydantic import BaseModel\n\n\nclass User(BaseModel):\n    id: str\n    name: str\n    gender: str\n    position: str\n    department: str\n    level: int\n\n\ndef make_user(user_id: str, position: str) -> User:\n    return User(\n        id=user_id,\n        name='张三',\n        gender='男',\n        position=position,\n        department='平台研发',\n        level=1,\n    )\n"
+    },
+    {
+      "path": "app2/src/mcp/tools.py",
+      "content": "from typing import Annotated\n\nfrom fastapi import FastAPI, Path\nfrom fastmcp import FastMCP\n\nfrom shared import BaseResp\nfrom ..demo.model import User, make_user\n\n\ndef register_mcp_tools(app: FastAPI, mcp: FastMCP) -> None:\n    @mcp.tool\n    @app.get('/mcp/user/{user_id}', response_model=BaseResp[User], tags=['MCP'])\n    def get_user(\n        user_id: Annotated[str, Path()], position: str\n    ) -> BaseResp[User]:\n        \"\"\"MCP 查询用户信息\"\"\"\n        return BaseResp.ok(data=make_user(user_id, position))\n"
+    },
+    {
+      "path": "event.py",
+      "content": "from app1.config import TortoiseConfig\n\nfrom tortoise.contrib.fastapi import RegisterTortoise\n\nlifespan = RegisterTortoise(\n    db_url=TortoiseConfig.db_url,\n    modules=dict(models=TortoiseConfig.modules),\n    generate_schemas=True,\n)\n"
+    },
+    {
+      "path": "main.py",
+      "content": "import uvicorn\n\n\nif __name__ == '__main__':\n    uvicorn.run('app:app', reload=True)\n"
+    },
+    {
+      "path": "shared.py",
+      "content": "from typing import Generic, TypeVar\nfrom pydantic import BaseModel\n\nT = TypeVar('T')\n\n\nclass BaseResp(BaseModel, Generic[T]):\n    code: int = 200\n    msg: str = '请求成功'\n    data: T | None = None\n\n    @classmethod\n    def ok(cls, msg: str = '请求成功', data: T | None = None) -> 'BaseResp[T]':\n        return cls(msg=msg, data=data)\n\n\nclass MiddlewareCounter:\n    count = 0\n"
+    }
+  ]
+}

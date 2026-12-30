@@ -17,6 +17,8 @@ export default defineConfig({
   // GitHub Pages 项目站点地址：https://hfdy0935.github.io/fastapi-boot/
   base: '/fastapi-boot/',
   title: 'FastAPI Boot',
+  logo: '/favicon.svg',
+  logoText: 'FastAPI Boot',
   // description 按语言配置在 themeConfig.locales 中（顶层全局 description 会覆盖 locale 文案）
   // 默认语言为简体中文，其路由不带语言前缀
   lang: 'zh',
@@ -38,8 +40,6 @@ export default defineConfig({
   globalStyles: path.join(__dirname, 'styles/global.css'),
   icon: '/favicon.svg',
   themeConfig: {
-    logo: '/favicon.svg',
-    logoText: 'FastAPI Boot',
     // 主题级多语言：顶部导航、侧边栏与 UI 文案
     locales: [
       {
@@ -104,8 +104,8 @@ export default defineConfig({
             {
               text: '示例项目',
               items: [
-                { text: '功能示例', link: '/examples/' },
-                { text: '项目组织方式', link: '/examples/project-structure' },
+                { text: 'API 用法示例', link: '/examples/' },
+                { text: '点餐系统', link: '/examples/order-system' },
               ],
             },
           ],
@@ -242,8 +242,8 @@ export default defineConfig({
             {
               text: 'Examples',
               items: [
-                { text: 'Feature Demo', link: '/en/examples/' },
-                { text: 'Project Structure', link: '/en/examples/project-structure' },
+                { text: 'API Showcase', link: '/en/examples/' },
+                { text: 'Ordering System', link: '/en/examples/order-system' },
               ],
             },
           ],
@@ -329,7 +329,7 @@ export default defineConfig({
     // 关闭首次访问按浏览器语言自动跳转：/ 固定中文、/en 固定英文，仅通过语言切换器切换
     localeRedirect: 'never',
     lastUpdated: true,
-    outline: { level: [2, 3] },
+    outline: true,
     footer: {
       message: 'MIT Licensed | Copyright © 2024-present hfdy',
     },

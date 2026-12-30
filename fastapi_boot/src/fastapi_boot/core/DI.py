@@ -2,8 +2,8 @@ from collections.abc import Callable
 from inspect import Parameter, _empty, signature, isclass
 import inspect
 from typing import Annotated, Any, TypeVar, get_args, get_origin, overload
-from .const import dep_store
-from .model import InjectFailException
+from .exceptions import InjectFailException
+from .stores import dep_store
 from .utils import parse_class_var_to_inject
 
 T = TypeVar('T')

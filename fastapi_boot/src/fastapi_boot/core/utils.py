@@ -1,6 +1,6 @@
 from typing import Any, TypeVar
 
-from .const import PropNameConstant
+from .constants import PropNameConstant
 
 T = TypeVar('T')
 

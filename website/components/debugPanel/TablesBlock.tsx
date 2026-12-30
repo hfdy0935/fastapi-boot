@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
-import type { TableConfig } from '../exampleProjects';
-import { HoverHint } from './HoverHint';
+import type { TableConfig } from '../../data/exampleProjects';
+import { HoverHint } from '../common/HoverHint';
 import { TableIcon } from './icons';
 import type { DebugLabels } from './labels';
 

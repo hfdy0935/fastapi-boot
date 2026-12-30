@@ -1,6 +1,6 @@
 # All API
 
-This is the category index of every public API in `fastapi_boot.core` and `fastapi_boot.tortoise_utils`. Each API has its own page as a complete reference with the **signature, parameter table, return value, usage examples, implementation principle and notes**; quick-start flows and scenario examples live in the guide pages.
+This is the category index of every public API in `fastapi_boot.core`, `fastapi_boot.mcp_utils`, and `fastapi_boot.tortoise_utils`. Each API has its own page as a complete reference with the **signature, parameter table, return value, usage examples, implementation principle and notes**; quick-start flows and scenario examples live in the guide pages.
 
 ## Exports
 
@@ -17,15 +17,16 @@ from fastapi_boot.core import (
     Injectable, Bean, inject, use_dep,
     # Middleware
     use_http_middleware, use_ws_middleware,
-    # MCP
-    MCPTool,
 )
 
-# Tortoise helpers
+# MCP tools (optional fastmcp extra)
+from fastapi_boot.mcp_utils import MCPTool
+
+# Tortoise helpers (optional tortoise-orm extra)
 from fastapi_boot.tortoise_utils import Sql, Select, Update, Insert, Delete
 ```
 
-> Internal modules (`core/routing.py`, `core/model.py`, `core/const.py`, `core/DI.py`, etc.) are not part of the public API contract and may change across versions; do not depend on them directly.
+> Internal modules (`core/routing.py`, `core/model.py`, `core/stores.py`, `core/DI.py`, etc.) are not part of the public API contract and may change across versions; do not depend on them directly.
 
 ## App
 

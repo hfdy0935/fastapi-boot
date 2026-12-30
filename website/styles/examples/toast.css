@@ -1,0 +1,42 @@
+/* ---- 重置 Toast（面板内绝对定位） ---- */
+.ed-toast {
+  position: absolute;
+  left: 50%;
+  bottom: 16px;
+  z-index: 20;
+  transform: translateX(-50%);
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 12px;
+  border-radius: 9px;
+  background: var(--eb-bg-card);
+  border: 1px solid var(--eb-border);
+  color: var(--eb-text);
+  font-size: 12px;
+  white-space: nowrap;
+  pointer-events: none;
+  box-shadow: 0 10px 30px rgba(15, 18, 25, 0.16);
+  animation: ed-toast-in 0.18s ease;
+}
+
+.ed-toast svg {
+  width: 13px;
+  height: 13px;
+  color: var(--eb-done);
+}
+
+html.dark .ed-toast {
+  box-shadow: 0 14px 40px rgba(0, 0, 0, 0.5);
+}
+
+@keyframes ed-toast-in {
+  from {
+    opacity: 0;
+    transform: translate(-50%, 6px);
+  }
+  to {
+    opacity: 1;
+    transform: translate(-50%, 0);
+  }
+}

@@ -10,10 +10,10 @@ Below is a complete runnable example covering the main framework capabilities:
 - Tortoise raw SQL: `Sql`, `Select`, `Insert`, `Update`, `Delete`, parameter binding, and return mapping
 - All HTTP endpoints wrap responses in `BaseResp` with explicit `response_model`
 
-It also serves as the repository's test fixture; the entry is `tests/main.py` (the `main.py` in the file tree below) — run `python main.py` inside `tests/` to start it on port 8000, or run `pytest` to execute the tests.
+It also serves as the repository's test fixture; the entry is `example_projects/api_showcase/main.py` (the `main.py` in the file tree below) — `cd example_projects/api_showcase` and run `python main.py` to start it on port 8000, or run `pytest` inside `tests/` to execute the tests.
 
 An interactive debugger is built into the right panel: it always uses the built-in OpenAPI snapshot with simulated request/response, so no backend is needed. Simulated data stays consistent within the session for users and query results, and the Reset button restores all initial data. Once the server is running, open the per-sub-app Swagger docs at `http://127.0.0.1:8000/app1/docs` and `http://127.0.0.1:8000/app2/docs`.
 
-To see how a business project is organized by modules and layers, see [Project Structure](/en/examples/project-structure).
+To see a more complete business project organized by modules and layers, see [Ordering System](/en/examples/order-system).
 
 <ExampleBrowser lang="en" />

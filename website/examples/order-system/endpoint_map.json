@@ -1,0 +1,89 @@
+{
+  "order": {
+    "GET /users/all": {
+      "file": "src/modules/user/controller.py",
+      "startLine": 18,
+      "endLine": 25
+    },
+    "GET /users/{user_id}": {
+      "file": "src/modules/user/controller.py",
+      "startLine": 27,
+      "endLine": 33
+    },
+    "POST /users": {
+      "file": "src/modules/user/controller.py",
+      "startLine": 35,
+      "endLine": 38
+    },
+    "GET /users/{user_id}/orders": {
+      "file": "src/modules/user/controller.py",
+      "startLine": 40,
+      "endLine": 53
+    },
+    "GET /menu/dishes": {
+      "file": "src/modules/menu/controller.py",
+      "startLine": 18,
+      "endLine": 25
+    },
+    "GET /menu/dishes/{dish_id}": {
+      "file": "src/modules/menu/controller.py",
+      "startLine": 27,
+      "endLine": 33
+    },
+    "GET /menu/dishes/{dish_id}/orders": {
+      "file": "src/modules/menu/controller.py",
+      "startLine": 35,
+      "endLine": 48
+    },
+    "POST /menu/dishes": {
+      "file": "src/modules/menu/controller.py",
+      "startLine": 50,
+      "endLine": 53
+    },
+    "GET /orders/all": {
+      "file": "src/modules/order/controller.py",
+      "startLine": 31,
+      "endLine": 38
+    },
+    "GET /orders/user/{user_id}": {
+      "file": "src/modules/order/controller.py",
+      "startLine": 40,
+      "endLine": 53
+    },
+    "GET /orders/{order_id}": {
+      "file": "src/modules/order/controller.py",
+      "startLine": 55,
+      "endLine": 61
+    },
+    "GET /orders/{order_id}/dish": {
+      "file": "src/modules/order/controller.py",
+      "startLine": 63,
+      "endLine": 72
+    },
+    "POST /orders": {
+      "file": "src/modules/order/controller.py",
+      "startLine": 81,
+      "endLine": 86
+    },
+    "POST /orders/{order_id}/cancel": {
+      "file": "src/modules/order/controller.py",
+      "startLine": 88,
+      "endLine": 95
+    },
+    "GET /stats/overview": {
+      "file": "src/modules/stats/controller.py",
+      "startLine": 11,
+      "endLine": 14
+    },
+    "GET /recommend/dishes": {
+      "file": "src/modules/recommend/controller.py",
+      "startLine": 14,
+      "endLine": 19
+    },
+    "GET /recommend/dishes/{dish_id}": {
+      "file": "src/modules/recommend/controller.py",
+      "startLine": 21,
+      "endLine": 29
+    }
+  }
+}

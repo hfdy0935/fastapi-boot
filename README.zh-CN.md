@@ -11,7 +11,7 @@
 [![test](https://github.com/hfdy0935/fastapi-boot/actions/workflows/test.yml/badge.svg)](https://github.com/hfdy0935/fastapi-boot/actions/workflows/test.yml)
 [![build&publish](https://github.com/hfdy0935/fastapi-boot/actions/workflows/build_publish.yml/badge.svg)](https://github.com/hfdy0935/fastapi-boot/actions/workflows/build_publish.yml)
 [![coverage](https://img.shields.io/codecov/c/github/hfdy0935/fastapi-boot)](https://codecov.io/gh/hfdy0935/fastapi-boot)
-[![pypi](https://img.shields.io/badge/pypi-v0.0.54-blue)](https://pypi.org/project/fastapi-boot/)
+[![pypi](https://img.shields.io/badge/pypi-v0.0.55-blue)](https://pypi.org/project/fastapi-boot/)
 [![support-version](https://img.shields.io/badge/python-3.11%2B-orange)]()
 
 </div>
@@ -70,25 +70,32 @@ fastapi-boot --host=localhost --port=8000 --reload --name=Demo
 
 ### 主要功能示例
 
+fastapi-boot 不替换 FastAPI，先用 `provide_app` 创建应用并挂载 Controller，再继续添加原生路由和 `APIRouter`：
+
 ```py
 import uvicorn
+from fastapi import APIRouter
 from fastapi_boot.core import (
     Controller,
     Get,
     Injectable,
-    MCPTool,
     Post,
     provide_app,
 )
+from fastapi_boot.mcp_utils import MCPTool
+
+
+def get_user_data(user_id: int) -> dict:
+    return {'id': user_id, 'name': 'fastapi-boot'}
 
 
 @Injectable
 class UserService:
     def get(self, user_id: int) -> dict:
-        return {'id': user_id, 'name': 'fastapi-boot'}
+        return get_user_data(user_id)
 
 
-@Controller('/user')
+@Controller('/user', tags=['FastAPI Boot'])
 class UserController:
     service: UserService
 
@@ -102,49 +109,38 @@ class UserController:
         return {'current_user': self.service.get(0)}
 
 
+# 先用 provide_app 创建 FastAPI 实例并挂载 fastapi-boot 视图
 app = provide_app(controllers=[UserController])
 
 
-if __name__ == '__main__':
-    uvicorn.run('main:app', reload=True)
-```
-
-### 与原生 FastAPI 对比
-
-同样实现这些接口，用原生 FastAPI 需要：
-
-```py
-import uvicorn
-from fastapi import APIRouter, FastAPI
+# 再添加原生 FastAPI 路由：接口与上面保持一致，只有前缀不同
+native_router = APIRouter(prefix='/native', tags=['FastAPI'])
 
 
-def get_user_data(user_id: int) -> dict:
-    return {'id': user_id, 'name': 'fastapi-boot'}
-
-
-app = FastAPI()
-mcp = app.mcp()
-
-user_router = APIRouter(prefix='/user')
-
-
-@mcp.tool(description='获取用户信息')
-@user_router.get('/{user_id}')
-async def get_user(user_id: int):
+@native_router.get('/{user_id}')
+async def native_get_user(user_id: int):
     return get_user_data(user_id)
 
 
-@user_router.post('/me')
-async def me():
+@native_router.post('/me')
+async def native_me():
     return {'current_user': get_user_data(0)}
 
 
-app.include_router(user_router)
+app.include_router(native_router)
 
 
 if __name__ == '__main__':
     uvicorn.run('main:app', reload=True)
 ```
+
+Swagger UI 中通过 `tags` 将两个框架的接口分组展示：
+
+<p align="center">
+  <img src="https://raw.githubusercontent.com/hfdy0935/fastapi-boot/refs/heads/main/assets/swagger-mixed.png" width="720" alt="Swagger UI 中按 tags 分组展示 FastAPI 与 FastAPI Boot 接口">
+</p>
+
+### 与原生 FastAPI 对比
 
 - **路由组织**：fastapi-boot 用 `@Controller` 类集中管理接口（`@Get`/`@Post` 装饰方法）；原生 FastAPI 用 `APIRouter` 挂载独立函数。
 - **依赖注入**：fastapi-boot 通过 `@Injectable` 注册 Service，类属性 `service: UserService` 声明一次所有接口共享；原生 FastAPI 直接调用普通函数（业务复杂后需自行管理实例或用 `Depends` 逐个声明）。
@@ -169,7 +165,7 @@ class UserDao:
 ## 文档
 
 - 在线文档：[中文](https://hfdy0935.github.io/fastapi-boot/) · [English](https://hfdy0935.github.io/fastapi-boot/en/)
-- 示例项目：[功能示例](https://hfdy0935.github.io/fastapi-boot/examples/) · [项目组织（点餐系统）](https://hfdy0935.github.io/fastapi-boot/examples/project-structure)
+- 示例项目：[API 用法示例](https://hfdy0935.github.io/fastapi-boot/examples/) · [点餐系统](https://hfdy0935.github.io/fastapi-boot/examples/order-system)
 - 所有 API：[中文](https://hfdy0935.github.io/fastapi-boot/api/) · [English](https://hfdy0935.github.io/fastapi-boot/en/api/)
 - 更新记录：[Release Notes](https://hfdy0935.github.io/fastapi-boot/release-notes/)
 - 问题反馈：[GitHub Issues](https://github.com/hfdy0935/fastapi-boot/issues)

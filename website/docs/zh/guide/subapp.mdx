@@ -6,13 +6,13 @@ import { ExampleBrowser } from '../../../components/ExampleBrowser';
 
 ## 最小示例
 
-子应用的最小结构只有 5 个文件：根应用 `main.py`，以及两个子应用各自的 `main.py` 与 `controller.py`。
+子应用的最小结构只有 5 个文件：根应用 `main.py`，以及 `src/` 下两个子应用各自的 `app.py` 与 `controller.py`。
 
-- `main.py`：根应用，创建 `FastAPI` 并 `app.mount('/app1', app1)`、`app.mount('/app2', app2)` 挂载两个子应用；末尾用 `if __name__ == '__main__': uvicorn.run('main:app', reload=True)` 启动，在根目录执行 `python main.py`（或 `uvicorn main:app`）即可运行。
-- `app1/main.py`：用 `provide_app(controllers=[...])` 组装子应用 app1。
-- `app1/controller.py`：`@Controller('/user')` + `@Get()`，挂载后外部路径为 `/app1/user`。
-- `app2/main.py`：同样用 `provide_app(controllers=[...])` 组装子应用 app2。
-- `app2/controller.py`：`@Controller('/order')` + `@Get()`，挂载后外部路径为 `/app2/order`。
+- `main.py`：根应用，创建 `FastAPI` 并 `app.mount('/app1', app1)`、`app.mount('/app2', app2)` 挂载两个子应用；末尾用 `if __name__ == '__main__': uvicorn.run('main:app', reload=True)` 启动，先 `cd example_projects/subapp_demo` 再执行 `python main.py`（或 `uvicorn main:app`）即可运行。
+- `src/app1/app.py`：用 `provide_app(controllers=[...])` 组装子应用 app1。
+- `src/app1/controller.py`：`@Controller('/user')` + `@Get()`，挂载后外部路径为 `/app1/user`。
+- `src/app2/app.py`：同样用 `provide_app(controllers=[...])` 组装子应用 app2。
+- `src/app2/controller.py`：`@Controller('/order')` + `@Get()`，挂载后外部路径为 `/app2/order`。
 
 下面的目录与代码区可以查看这 5 个文件的完整源码：
 
@@ -22,7 +22,7 @@ import { ExampleBrowser } from '../../../components/ExampleBrowser';
 
 ```python
 from fastapi_boot.core import provide_app
-from app1.main import app as app1
+from src.app1.app import app as app1
 
 app = provide_app(controllers=[RootController])
 app.mount('/app1', app1)
@@ -50,7 +50,7 @@ app.mount('/app1', app1)
 DI 容器是**进程级单例**，与 app 实例无关。子应用里注册的 Bean 对整个进程可见，因此 `app1` 里 `@Injectable` 的服务可以直接注入到 `app2` 的 Controller：
 
 ```python
-# app1/service.py
+# src/app1/service.py
 from fastapi_boot.core import Injectable
 
 
@@ -61,9 +61,9 @@ class UserService:
 ```
 
 ```python
-# app2/controller.py
+# src/app2/controller.py
 from fastapi_boot.core import Controller, Get
-from app1.service import UserService
+from src.app1.service import UserService
 
 
 @Controller('/order')

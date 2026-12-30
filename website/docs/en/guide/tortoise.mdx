@@ -17,9 +17,10 @@ The `Sql` family relies on an initialized Tortoise connection. `RegisterTortoise
 
 ## Example project
 
-The minimal example has only `main.py` (creates the app and registers the `RegisterTortoise` lifespan) and a `src/` directory at the root; all other code lives under `src/`:
+The minimal example has only the startup entry `main.py` and a `src/` directory at the root; all other code lives under `src/`:
 
-- `main.py`: creates `RegisterTortoise`, defines a lifespan with `@asynccontextmanager` that does `async with _register: yield`, then assembles the app via `provide_app(FastAPI(lifespan=lifespan), controllers=[UserController])`; it ends with `if __name__ == '__main__': uvicorn.run('main:app', reload=True)`, so run `python main.py` (or `uvicorn main:app`) from the root directory.
+- `main.py`: startup entry only; it ends with `if __name__ == '__main__': uvicorn.run('src.app:app', reload=True)`, so `cd example_projects/tortoise_demo` and run `python main.py` (or `uvicorn src.app:app`).
+- `src/app.py`: creates `RegisterTortoise`, defines a lifespan with `@asynccontextmanager` that does `async with _register: yield`, then assembles the app via `provide_app(FastAPI(lifespan=lifespan), controllers=[UserController])`.
 - `src/config.py`: database connection and model module configuration.
 - `src/model.py`: the `User` model (`Meta.table = 'user'`).
 - `src/schema.py`: `UserVO` / `UserDTO`.

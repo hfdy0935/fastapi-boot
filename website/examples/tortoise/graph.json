@@ -1,0 +1,58 @@
+{
+  "nodes": [
+    {
+      "id": "__app__:tortoise",
+      "name": "FastAPI",
+      "role": "app",
+      "file": "src/app.py",
+      "line": 23,
+      "module": "app",
+      "typeKey": "tortoise"
+    },
+    {
+      "id": "src/controller.py::UserController",
+      "name": "UserController",
+      "role": "controller",
+      "file": "src/controller.py",
+      "line": 7,
+      "module": "src",
+      "detail": "/user",
+      "typeKey": "UserController"
+    },
+    {
+      "id": "src/service.py::UserService",
+      "name": "UserService",
+      "role": "service",
+      "file": "src/service.py",
+      "line": 7,
+      "module": "src",
+      "typeKey": "UserService"
+    },
+    {
+      "id": "src/dao.py::UserDao",
+      "name": "UserDao",
+      "role": "repository",
+      "file": "src/dao.py",
+      "line": 19,
+      "module": "src",
+      "typeKey": "UserDao"
+    }
+  ],
+  "edges": [
+    {
+      "id": "__app__:tortoise->src/controller.py::UserController",
+      "source": "__app__:tortoise",
+      "target": "src/controller.py::UserController"
+    },
+    {
+      "id": "src/controller.py::UserController->src/service.py::UserService",
+      "source": "src/controller.py::UserController",
+      "target": "src/service.py::UserService"
+    },
+    {
+      "id": "src/service.py::UserService->src/dao.py::UserDao",
+      "source": "src/service.py::UserService",
+      "target": "src/dao.py::UserDao"
+    }
+  ]
+}

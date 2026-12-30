@@ -1,72 +1,7 @@
-import { HoverHint } from './HoverHint';
+import { HoverHint } from '../common/HoverHint';
 import type { DebugLabels } from './labels';
-import type { FormState, Operation, Param } from './types';
-
-const AUTH_PREFIX = 'Bearer ';
-
-type ParamFieldsProps = {
-  title: string;
-  params: Param[];
-  form: FormState;
-  onChange: (patch: Partial<FormState>) => void;
-  headerHint?: string;
-};
-
-function ParamFields({ title, params, form, onChange, headerHint }: ParamFieldsProps) {
-  if (params.length === 0) return null;
-  const setValue = (name: string, value: string) => {
-    onChange({ params: { ...form.params, [name]: value } });
-  };
-  return (
-    <div className="ed-group">
-      <div className="ed-group-title">{title}</div>
-      {params.map((p) => {
-        const isAuthHeader =
-          p.in === 'header' && p.name.toLowerCase() === 'authorization';
-        const rawValue = form.params[p.name] ?? '';
-        const authId = rawValue.startsWith(AUTH_PREFIX)
-          ? rawValue.slice(AUTH_PREFIX.length)
-          : rawValue;
-        return (
-          <div key={p.name} className="ed-field">
-            <span className="ed-field-name">
-              {p.name}
-              {p.required && <em>*</em>}
-              {isAuthHeader && headerHint && (
-                <HoverHint content={headerHint}>
-                  <span className="ed-field-hint" tabIndex={0} role="button">
-                    ?
-                  </span>
-                </HoverHint>
-              )}
-            </span>
-            {isAuthHeader ? (
-              <span className="ed-input ed-auth-input">
-                <span className="ed-auth-prefix">Bearer</span>
-                <input
-                  type="text"
-                  value={authId}
-                  placeholder="1"
-                  spellCheck={false}
-                  onChange={(e) => setValue(p.name, AUTH_PREFIX + e.target.value)}
-                />
-              </span>
-            ) : (
-              <span className="ed-input">
-                <input
-                  type="text"
-                  value={rawValue}
-                  spellCheck={false}
-                  onChange={(e) => setValue(p.name, e.target.value)}
-                />
-              </span>
-            )}
-          </div>
-        );
-      })}
-    </div>
-  );
-}
+import { ParamFields } from './ParamFields';
+import type { FormState, Operation } from './types';
 
 type OperationItemProps = {
   op: Operation;
@@ -154,23 +89,24 @@ export function OperationItem({
           </span>
         </button>
         {onOpenCode && (
-          <button
-            type="button"
-            className="ed-op-code-btn"
-            title={labels.viewCode}
-            aria-label={labels.viewCode}
-            onClick={onOpenCode}
-          >
-            <svg viewBox="0 0 16 16" fill="none" aria-hidden="true">
-              <path
-                d="M5.5 4.5L2 8l3.5 3.5M10.5 4.5L14 8l-3.5 3.5M9 3.5l-2 9"
-                stroke="currentColor"
-                strokeWidth="1.4"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-              />
-            </svg>
-          </button>
+          <HoverHint content={labels.viewCode} className="eb-tip-trigger">
+            <button
+              type="button"
+              className="ed-op-code-btn"
+              aria-label={labels.viewCode}
+              onClick={onOpenCode}
+            >
+              <svg viewBox="0 0 16 16" fill="none" aria-hidden="true">
+                <path
+                  d="M5.5 4.5L2 8l3.5 3.5M10.5 4.5L14 8l-3.5 3.5M9 3.5l-2 9"
+                  stroke="currentColor"
+                  strokeWidth="1.4"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                />
+              </svg>
+            </button>
+          </HoverHint>
         )}
       </div>
 

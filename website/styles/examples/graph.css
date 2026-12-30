@@ -1,0 +1,554 @@
+/* ===== 模块依赖关系图弹窗（portal 到 body，独立维护明暗主题变量） ===== */
+.eb-graph-toggle .eb-graph-icon {
+  width: 13px;
+  height: 13px;
+}
+
+.eb-graph-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 1500;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  background: rgba(15, 18, 25, 0.56);
+  backdrop-filter: blur(6px);
+}
+
+.eb-graph-modal {
+  --eb-graph-bg: #ffffff;
+  --eb-graph-elev: #f7f8fa;
+  --eb-graph-border: #e2e5ea;
+  --eb-graph-text: #1f2329;
+  --eb-graph-muted: #6b7280;
+  --eb-graph-faint: #9aa0aa;
+  --eb-graph-canvas: #fbfbfd;
+  --eb-graph-grid: rgba(31, 35, 41, 0.09);
+  --eb-graph-app: #0f766e;
+  --eb-graph-app-soft: rgba(15, 118, 110, 0.14);
+  --eb-graph-controller: #b08a1e;
+  --eb-graph-controller-soft: rgba(176, 138, 30, 0.14);
+  --eb-graph-service: #0e639c;
+  --eb-graph-service-soft: rgba(14, 99, 156, 0.13);
+  --eb-graph-repository: #1a7f37;
+  --eb-graph-repository-soft: rgba(26, 127, 55, 0.13);
+  --eb-graph-bean: #8250df;
+  --eb-graph-bean-soft: rgba(130, 80, 223, 0.13);
+  --eb-graph-shadow: 0 24px 70px rgba(15, 18, 25, 0.28);
+
+  width: min(1400px, 100%);
+  height: min(860px, 100%);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  border: 1px solid var(--eb-graph-border);
+  border-radius: 16px;
+  background: var(--eb-graph-bg);
+  color: var(--eb-graph-text);
+  box-shadow: var(--eb-graph-shadow);
+  animation: eb-graph-pop 0.18s ease;
+}
+
+html.dark .eb-graph-modal {
+  --eb-graph-bg: #15151c;
+  --eb-graph-elev: #1a1a23;
+  --eb-graph-border: #2a2a35;
+  --eb-graph-text: #d7d7e0;
+  --eb-graph-muted: #8b8b9c;
+  --eb-graph-faint: #858585;
+  --eb-graph-canvas: #111117;
+  --eb-graph-grid: rgba(255, 255, 255, 0.07);
+  --eb-graph-app: #2dd4bf;
+  --eb-graph-app-soft: rgba(45, 212, 191, 0.16);
+  --eb-graph-controller: #d4af37;
+  --eb-graph-controller-soft: rgba(212, 175, 55, 0.16);
+  --eb-graph-service: #4aa8e0;
+  --eb-graph-service-soft: rgba(74, 168, 224, 0.18);
+  --eb-graph-repository: #49cc90;
+  --eb-graph-repository-soft: rgba(73, 204, 144, 0.16);
+  --eb-graph-bean: #c586c0;
+  --eb-graph-bean-soft: rgba(197, 134, 192, 0.18);
+  --eb-graph-shadow: 0 24px 80px rgba(0, 0, 0, 0.55);
+}
+
+@keyframes eb-graph-pop {
+  from {
+    opacity: 0;
+    transform: translateY(8px) scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.eb-graph-head {
+  position: relative;
+  z-index: 5;
+  flex: none;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px 18px;
+  padding: 14px 18px;
+  border-bottom: 1px solid var(--eb-graph-border);
+  background: var(--eb-graph-elev);
+}
+
+.eb-graph-heading {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
+.eb-graph-heading-icon {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 9px;
+  border: 1px solid var(--eb-graph-controller-soft);
+  background: var(--eb-graph-controller-soft);
+  color: var(--eb-graph-controller);
+}
+
+.eb-graph-heading-icon svg {
+  width: 17px;
+  height: 17px;
+}
+
+.eb-graph-heading h3 {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.35;
+  color: var(--eb-graph-text);
+}
+
+.eb-graph-heading p {
+  margin: 2px 0 0;
+  font-size: 11px;
+  line-height: 1.4;
+  color: var(--eb-graph-muted);
+}
+
+.eb-graph-legend {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 6px 12px;
+  margin-left: auto;
+}
+
+.eb-graph-legend-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 11px;
+  color: var(--eb-graph-muted);
+  white-space: nowrap;
+}
+
+.eb-graph-legend-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--node-color);
+  box-shadow: 0 0 0 3px var(--node-soft);
+}
+
+.eb-graph-legend-count {
+  margin-left: 1px;
+  font-size: 10px;
+  color: var(--eb-graph-faint);
+}
+
+.eb-graph-actions {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.eb-graph-export-menu {
+  position: relative;
+  flex: none;
+}
+
+.eb-graph-export-caret {
+  width: 11px;
+  height: 11px;
+  transition: transform 0.15s ease;
+}
+
+.eb-graph-export-menu:hover .eb-graph-export-caret,
+.eb-graph-export-menu:focus-within .eb-graph-export-caret {
+  transform: rotate(180deg);
+}
+
+.eb-graph-export-dropdown {
+  position: absolute;
+  top: 100%;
+  right: 0;
+  z-index: 20;
+  padding-top: 6px;
+  opacity: 0;
+  visibility: hidden;
+  transform: translateY(-4px);
+  pointer-events: none;
+  transition:
+    opacity 0.15s ease,
+    transform 0.15s ease,
+    visibility 0.15s ease;
+}
+
+.eb-graph-export-menu:hover .eb-graph-export-dropdown,
+.eb-graph-export-menu:focus-within .eb-graph-export-dropdown {
+  opacity: 1;
+  visibility: visible;
+  transform: translateY(0);
+  pointer-events: auto;
+}
+
+.eb-graph-export-list {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 112px;
+  padding: 4px;
+  border: 1px solid var(--eb-graph-border);
+  border-radius: 9px;
+  background: var(--eb-graph-elev);
+  box-shadow: 0 10px 24px rgba(15, 18, 25, 0.16);
+}
+
+.eb-graph-export-item {
+  width: 100%;
+  height: 28px;
+  padding: 0 9px;
+  border: none;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--eb-graph-muted);
+  font-size: 11.5px;
+  text-align: left;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.eb-graph-export-item:hover {
+  color: var(--eb-graph-controller);
+  background: var(--eb-graph-controller-soft);
+}
+
+.eb-graph-reset,
+.eb-graph-export {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  height: 30px;
+  padding: 0 12px;
+  border: 1px solid var(--eb-graph-border);
+  border-radius: 8px;
+  background: transparent;
+  color: var(--eb-graph-muted);
+  font-size: 11.5px;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.eb-graph-reset:hover,
+.eb-graph-export:hover {
+  border-color: var(--eb-graph-controller);
+  color: var(--eb-graph-controller);
+}
+.eb-graph-reset svg {
+  width: 13px;
+  height: 13px;
+}
+
+.eb-graph-close {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  height: 30px;
+  padding: 0;
+  border: 1px solid var(--eb-graph-border);
+  border-radius: 8px;
+  background: transparent;
+  color: var(--eb-graph-muted);
+  cursor: pointer;
+}
+
+.eb-graph-close:hover {
+  border-color: var(--eb-graph-controller);
+  color: var(--eb-graph-controller);
+}
+
+.eb-graph-close svg {
+  width: 14px;
+  height: 14px;
+}
+
+.eb-graph-body {
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+  padding: 16px;
+  background: var(--eb-graph-canvas);
+}
+
+.eb-graph-viewport {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  cursor: grab;
+  touch-action: none;
+}
+
+.eb-graph-viewport.is-panning {
+  cursor: grabbing;
+}
+
+.eb-graph-canvas {
+  position: absolute;
+  top: 0;
+  left: 0;
+  margin: 0;
+  transform-origin: 0 0;
+  will-change: transform;
+  overflow: hidden;
+  border: 1px solid var(--eb-graph-border);
+  border-radius: 12px;
+  background-color: var(--eb-graph-canvas);
+  background-image: radial-gradient(var(--eb-graph-grid) 1px, transparent 1px);
+  background-size: 22px 22px;
+}
+
+.eb-graph-edges {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+}
+
+.eb-graph-edge path {
+  fill: none;
+  stroke-width: 1.6;
+  opacity: 0.55;
+  stroke-dasharray: 7 4;
+  stroke-linecap: round;
+  animation: eb-graph-dash 0.9s linear infinite;
+  transition:
+    opacity 0.15s ease,
+    stroke-width 0.15s ease;
+}
+
+@keyframes eb-graph-dash {
+  to {
+    stroke-dashoffset: -11;
+  }
+}
+
+.eb-graph-edge .eb-graph-arrow {
+  opacity: 0.65;
+  transition: opacity 0.15s ease;
+}
+
+.eb-graph-edge.is-active path {
+  opacity: 1;
+  stroke-width: 2.4;
+  animation-duration: 0.55s;
+}
+
+.eb-graph-edge.is-active .eb-graph-arrow {
+  opacity: 1;
+}
+
+.eb-graph-edge.is-dimmed path {
+  opacity: 0.14;
+}
+
+.eb-graph-edge.is-dimmed .eb-graph-arrow {
+  opacity: 0.18;
+}
+
+.eb-graph-node {
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: 2;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  padding: 6px 8px 6px 14px;
+  border: 1px solid var(--eb-graph-border);
+  border-left: 3px solid var(--node-color);
+  border-radius: 10px;
+  background: linear-gradient(90deg, var(--node-soft), var(--eb-graph-elev) 62%);
+  box-shadow: 0 4px 12px rgba(15, 18, 25, 0.08);
+  cursor: grab;
+  user-select: none;
+  touch-action: none;
+  will-change: transform;
+  transition:
+    border-color 0.15s ease,
+    box-shadow 0.15s ease,
+    opacity 0.15s ease;
+}
+
+.eb-graph-node.is-dimmed {
+  opacity: 0.32;
+}
+
+html.dark .eb-graph-node {
+  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.35);
+}
+
+.eb-graph-node:hover,
+.eb-graph-node.is-active {
+  border-color: var(--node-color);
+  box-shadow:
+    0 0 0 2px var(--node-soft),
+    0 8px 20px rgba(15, 18, 25, 0.14);
+  z-index: 3;
+}
+
+.eb-graph-node.is-dragging {
+  cursor: grabbing;
+  z-index: 4;
+}
+
+.eb-graph-node-main {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  flex: 1;
+}
+
+.eb-graph-node-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 12.5px;
+  font-weight: 600;
+  line-height: 1.3;
+  color: var(--eb-graph-text);
+}
+
+.eb-graph-node-code {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  border: 1px solid var(--eb-graph-border);
+  border-radius: 7px;
+  background: transparent;
+  color: var(--eb-graph-muted);
+  cursor: pointer;
+  transition:
+    color 0.15s ease,
+    border-color 0.15s ease,
+    background 0.15s ease;
+}
+
+.eb-graph-node-code svg {
+  width: 13px;
+  height: 13px;
+}
+
+.eb-graph-node-code:hover {
+  color: var(--node-color);
+  border-color: var(--node-color);
+  background: var(--node-soft);
+}
+
+.eb-graph-node-meta {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-family: "SF Mono", "JetBrains Mono", Menlo, Consolas, monospace;
+  font-size: 10.5px;
+  line-height: 1.3;
+  color: var(--eb-graph-muted);
+}
+
+.eb-graph-modal .role-app {
+  --node-color: var(--eb-graph-app);
+  --node-soft: var(--eb-graph-app-soft);
+}
+
+.eb-graph-modal .role-controller {
+  --node-color: var(--eb-graph-controller);
+  --node-soft: var(--eb-graph-controller-soft);
+}
+
+.eb-graph-modal .role-service {
+  --node-color: var(--eb-graph-service);
+  --node-soft: var(--eb-graph-service-soft);
+}
+
+.eb-graph-modal .role-repository {
+  --node-color: var(--eb-graph-repository);
+  --node-soft: var(--eb-graph-repository-soft);
+}
+
+.eb-graph-modal .role-bean {
+  --node-color: var(--eb-graph-bean);
+  --node-soft: var(--eb-graph-bean-soft);
+}
+
+.eb-graph-empty {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 48px;
+  font-size: 13px;
+  color: var(--eb-graph-muted);
+}
+
+@media (max-width: 700px) {
+  .eb-graph-backdrop {
+    padding: 10px;
+  }
+
+  .eb-graph-modal {
+    border-radius: 12px;
+  }
+
+  .eb-graph-legend {
+    margin-left: 0;
+    justify-content: flex-start;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .eb-graph-modal {
+    animation: none;
+  }
+
+  .eb-graph-edge path,
+  .eb-graph-edge .eb-graph-arrow,
+  .eb-graph-node {
+    transition: none;
+    animation: none;
+  }
+}

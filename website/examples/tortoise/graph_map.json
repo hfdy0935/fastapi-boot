@@ -1,0 +1,20 @@
+{
+  "nodes": {
+    "__app__:tortoise": {
+      "file": "src/app.py",
+      "line": 23
+    },
+    "src/controller.py::UserController": {
+      "file": "src/controller.py",
+      "line": 7
+    },
+    "src/service.py::UserService": {
+      "file": "src/service.py",
+      "line": 7
+    },
+    "src/dao.py::UserDao": {
+      "file": "src/dao.py",
+      "line": 19
+    }
+  }
+}

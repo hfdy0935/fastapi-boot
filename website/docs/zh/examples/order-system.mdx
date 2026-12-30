@@ -1,0 +1,29 @@
+import { ExampleBrowser } from '../../../components/ExampleBrowser';
+
+以一个相对完整的点餐系统为例，展示如何用 FastAPI Boot 按模块和分层组织一个稍大的项目。项目按业务拆分为用户、菜品、订单、统计、推荐五个模块，每个模块根据复杂度按需包含 `controller.py`、`service.py`、`dao.py`、`schema.py`；数据库模型被多个 Service 共用，统一放在 `src/shared/models/` 目录（按业务域拆分文件）；可复用的请求依赖放在 `src/shared/hooks/` 目录。下方代码区可以查看完整目录与源码。
+
+- **用户模块**：维护用户信息，提供查询用户列表、查询详情、创建用户，以及查询某个用户的订单列表接口
+- **菜品模块**：维护菜品价格与库存，提供菜品查询、新增菜品、库存扣减/回补和菜品订单查询
+- **订单模块**：查询接口公开；下单、取消等写操作通过 `use_dep(use_current_user_id)` 从 `Authorization: Bearer <用户ID>` 请求头解析用户 ID（缺失或非法返回 401），并按 `@Prefix()` 层隔离。下单时校验用户与菜品是否存在、库存是否充足，成功后创建订单并扣减库存；取消订单时校验状态并回补库存。订单层还通过 `use_http_middleware` 记录请求日志与耗时（响应头回写 `X-Request-Duration-Ms`），并支持按用户查询订单、查询订单对应菜品
+- **统计模块**：汇总用户数、菜品数、订单数、已取消订单数和总库存，提供 `/stats/overview` 接口
+- **推荐模块**：按已创建订单的销量对菜品排序，提供 `/recommend/dishes` 与单品销量排行 `/recommend/dishes/{dish_id}` 接口
+
+各层职责：
+
+| 文件            | 职责                                                     |
+| --------------- | -------------------------------------------------------- |
+| `controller.py` | 接收请求、参数校验、返回 `BaseResp`，不写业务逻辑        |
+| `service.py`    | 业务编排（下单、校验库存等），可注入多个 Service / DAO    |
+| `dao.py`        | 数据访问，使用 Tortoise 原生 SQL 或 QuerySet             |
+| `model.py`      | 模块内表模型；跨模块共享的模型放 `src/shared/models/`         |
+| `schema.py`     | Pydantic 请求/响应模型                                   |
+
+入口 `src/app.py` 负责创建应用并注册各模块 Controller，`src/shared/lifespan.py` 初始化数据库并写入示例用户与菜品数据；`src/config.py` 集中管理数据库配置；`src/shared/models/` 按域集中定义 Tortoise 模型；`src/shared/hooks/use_pagination.py` 提供公共分页 hook（`page` / `page_size` → `offset` / `limit`），由于只有列表接口使用，按最佳实践直接写在函数签名的 `Depends(...)` 中；`use_auth.py` 从 `Authorization: Bearer <用户ID>` 头解析当前用户 ID（演示中 Bearer 后直接填用户 ID，生产环境应替换为 JWT 等带签名的 token），被下单、取消两个写接口共用，因此通过嵌套 `@Prefix()` 层的 `use_dep` 统一声明；解析出的用户 ID 用于归属校验（只能为自己下单、取消自己的订单，越权返回 403）；`src/shared/middlewares/request_log.py` 提供按层生效的请求日志中间件。
+
+依赖关系上，`UserController` 同时注入 `UserService` 和 `OrderService`，用于查询用户及其订单；`OrderService` 不再直接依赖其他模块的 DAO，而是注入 `UserService`、`MenuService` 和 `OrderDao`，复用用户校验与库存扣减/回补；`StatsService` 注入三个 DAO 做聚合统计，`RecommendService` 注入 `MenuDao` 和 `OrderDao` 按销量排序。点击代码区上方的「依赖图」可以查看并拖动这些模块之间的依赖关系。
+
+鉴权没有放在全局中间件，而是通过 `use_dep(use_current_user_id)` 挂在订单模块的 `@Prefix()` 层：中间件适合日志、耗时这类横切逻辑，而依赖注入可以按路由/层精确控制，并保留 FastAPI 的依赖解析与 `HTTPException` 处理。Service 层承担业务规则：下单与取消时的用户/菜品/库存校验、库存扣减与回补、订单状态流转、统计汇总与销量排序；Controller 只负责参数接收与响应包装，DAO 只负责数据访问。
+
+调试面板使用内置 OpenAPI 快照与模拟响应，可体验查询用户/菜品、创建订单、扣减库存、缺货提示、查看统计与推荐等流程，点击「重置」可恢复初始数据。若要在本地启动真实服务，先 `cd example_projects/order_system`，再执行 `python main.py`（或 `uvicorn app:app --port 8001`）；下方文件树中的 `main.py` 为点餐系统的启动入口。
+
+<ExampleBrowser lang="zh" project="order-system" />

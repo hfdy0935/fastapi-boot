@@ -1,0 +1,60 @@
+{
+  "nodes": {
+    "__app__:order": {
+      "file": "src/app.py",
+      "line": 11
+    },
+    "src/modules/menu/controller.py::MenuController": {
+      "file": "src/modules/menu/controller.py",
+      "line": 14
+    },
+    "src/modules/order/controller.py::OrderController": {
+      "file": "src/modules/order/controller.py",
+      "line": 24
+    },
+    "src/modules/recommend/controller.py::RecommendController": {
+      "file": "src/modules/recommend/controller.py",
+      "line": 10
+    },
+    "src/modules/stats/controller.py::StatsController": {
+      "file": "src/modules/stats/controller.py",
+      "line": 8
+    },
+    "src/modules/user/controller.py::UserController": {
+      "file": "src/modules/user/controller.py",
+      "line": 14
+    },
+    "src/modules/menu/service.py::MenuService": {
+      "file": "src/modules/menu/service.py",
+      "line": 7
+    },
+    "src/modules/order/service.py::OrderService": {
+      "file": "src/modules/order/service.py",
+      "line": 10
+    },
+    "src/modules/recommend/service.py::RecommendService": {
+      "file": "src/modules/recommend/service.py",
+      "line": 8
+    },
+    "src/modules/stats/service.py::StatsService": {
+      "file": "src/modules/stats/service.py",
+      "line": 9
+    },
+    "src/modules/user/service.py::UserService": {
+      "file": "src/modules/user/service.py",
+      "line": 7
+    },
+    "src/modules/menu/dao.py::MenuDao": {
+      "file": "src/modules/menu/dao.py",
+      "line": 8
+    },
+    "src/modules/order/dao.py::OrderDao": {
+      "file": "src/modules/order/dao.py",
+      "line": 8
+    },
+    "src/modules/user/dao.py::UserDao": {
+      "file": "src/modules/user/dao.py",
+      "line": 8
+    }
+  }
+}

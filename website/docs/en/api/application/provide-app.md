@@ -37,11 +37,14 @@ app = provide_app(controllers=[UserController])
 app = provide_app(FastAPI(lifespan=lifespan), controllers=[UserController])
 ```
 
+Passing an existing `app` only appends fastapi-boot views; it never replaces the instance. Native `@app.get`, `APIRouter`, `add_middleware`, exception handlers and lifespan keep working. See [Getting Started](/en/guide/) for a complete mixed example.
+
 ### MCP tools
 
 ```python
 from fastapi import FastAPI
-from fastapi_boot.core import Controller, Get, MCPTool, provide_app
+from fastapi_boot.core import Controller, Get, provide_app
+from fastapi_boot.mcp_utils import MCPTool
 
 
 @Controller('/book')

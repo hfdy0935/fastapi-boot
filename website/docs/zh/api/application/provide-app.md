@@ -37,11 +37,14 @@ app = provide_app(controllers=[UserController])
 app = provide_app(FastAPI(lifespan=lifespan), controllers=[UserController])
 ```
 
+传入已有 `app` 时只追加挂载 fastapi-boot 视图，不会替换实例；原生 `@app.get`、`APIRouter`、`add_middleware`、异常处理器、lifespan 等仍可继续使用。完整混用示例见[快速开始](/guide/)。
+
 ### MCP 工具
 
 ```python
 from fastapi import FastAPI
-from fastapi_boot.core import Controller, Get, MCPTool, provide_app
+from fastapi_boot.core import Controller, Get, provide_app
+from fastapi_boot.mcp_utils import MCPTool
 
 
 @Controller('/book')

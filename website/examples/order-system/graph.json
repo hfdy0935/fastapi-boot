@@ -1,0 +1,262 @@
+{
+  "nodes": [
+    {
+      "id": "__app__:order",
+      "name": "FastAPI",
+      "role": "app",
+      "file": "src/app.py",
+      "line": 11,
+      "module": "app",
+      "typeKey": "order"
+    },
+    {
+      "id": "src/modules/menu/controller.py::MenuController",
+      "name": "MenuController",
+      "role": "controller",
+      "file": "src/modules/menu/controller.py",
+      "line": 14,
+      "module": "menu",
+      "detail": "/menu",
+      "typeKey": "MenuController"
+    },
+    {
+      "id": "src/modules/order/controller.py::OrderController",
+      "name": "OrderController",
+      "role": "controller",
+      "file": "src/modules/order/controller.py",
+      "line": 24,
+      "module": "order",
+      "detail": "/orders",
+      "typeKey": "OrderController"
+    },
+    {
+      "id": "src/modules/recommend/controller.py::RecommendController",
+      "name": "RecommendController",
+      "role": "controller",
+      "file": "src/modules/recommend/controller.py",
+      "line": 10,
+      "module": "recommend",
+      "detail": "/recommend",
+      "typeKey": "RecommendController"
+    },
+    {
+      "id": "src/modules/stats/controller.py::StatsController",
+      "name": "StatsController",
+      "role": "controller",
+      "file": "src/modules/stats/controller.py",
+      "line": 8,
+      "module": "stats",
+      "detail": "/stats",
+      "typeKey": "StatsController"
+    },
+    {
+      "id": "src/modules/user/controller.py::UserController",
+      "name": "UserController",
+      "role": "controller",
+      "file": "src/modules/user/controller.py",
+      "line": 14,
+      "module": "user",
+      "detail": "/users",
+      "typeKey": "UserController"
+    },
+    {
+      "id": "src/modules/menu/service.py::MenuService",
+      "name": "MenuService",
+      "role": "service",
+      "file": "src/modules/menu/service.py",
+      "line": 7,
+      "module": "menu",
+      "typeKey": "MenuService"
+    },
+    {
+      "id": "src/modules/order/service.py::OrderService",
+      "name": "OrderService",
+      "role": "service",
+      "file": "src/modules/order/service.py",
+      "line": 10,
+      "module": "order",
+      "typeKey": "OrderService"
+    },
+    {
+      "id": "src/modules/recommend/service.py::RecommendService",
+      "name": "RecommendService",
+      "role": "service",
+      "file": "src/modules/recommend/service.py",
+      "line": 8,
+      "module": "recommend",
+      "typeKey": "RecommendService"
+    },
+    {
+      "id": "src/modules/stats/service.py::StatsService",
+      "name": "StatsService",
+      "role": "service",
+      "file": "src/modules/stats/service.py",
+      "line": 9,
+      "module": "stats",
+      "typeKey": "StatsService"
+    },
+    {
+      "id": "src/modules/user/service.py::UserService",
+      "name": "UserService",
+      "role": "service",
+      "file": "src/modules/user/service.py",
+      "line": 7,
+      "module": "user",
+      "typeKey": "UserService"
+    },
+    {
+      "id": "src/modules/menu/dao.py::MenuDao",
+      "name": "MenuDao",
+      "role": "repository",
+      "file": "src/modules/menu/dao.py",
+      "line": 8,
+      "module": "menu",
+      "typeKey": "MenuDao"
+    },
+    {
+      "id": "src/modules/order/dao.py::OrderDao",
+      "name": "OrderDao",
+      "role": "repository",
+      "file": "src/modules/order/dao.py",
+      "line": 8,
+      "module": "order",
+      "typeKey": "OrderDao"
+    },
+    {
+      "id": "src/modules/user/dao.py::UserDao",
+      "name": "UserDao",
+      "role": "repository",
+      "file": "src/modules/user/dao.py",
+      "line": 8,
+      "module": "user",
+      "typeKey": "UserDao"
+    }
+  ],
+  "edges": [
+    {
+      "id": "__app__:order->src/modules/menu/controller.py::MenuController",
+      "source": "__app__:order",
+      "target": "src/modules/menu/controller.py::MenuController"
+    },
+    {
+      "id": "__app__:order->src/modules/order/controller.py::OrderController",
+      "source": "__app__:order",
+      "target": "src/modules/order/controller.py::OrderController"
+    },
+    {
+      "id": "__app__:order->src/modules/recommend/controller.py::RecommendController",
+      "source": "__app__:order",
+      "target": "src/modules/recommend/controller.py::RecommendController"
+    },
+    {
+      "id": "__app__:order->src/modules/stats/controller.py::StatsController",
+      "source": "__app__:order",
+      "target": "src/modules/stats/controller.py::StatsController"
+    },
+    {
+      "id": "__app__:order->src/modules/user/controller.py::UserController",
+      "source": "__app__:order",
+      "target": "src/modules/user/controller.py::UserController"
+    },
+    {
+      "id": "src/modules/menu/controller.py::MenuController->src/modules/menu/service.py::MenuService",
+      "source": "src/modules/menu/controller.py::MenuController",
+      "target": "src/modules/menu/service.py::MenuService"
+    },
+    {
+      "id": "src/modules/menu/controller.py::MenuController->src/modules/order/service.py::OrderService",
+      "source": "src/modules/menu/controller.py::MenuController",
+      "target": "src/modules/order/service.py::OrderService"
+    },
+    {
+      "id": "src/modules/menu/service.py::MenuService->src/modules/menu/dao.py::MenuDao",
+      "source": "src/modules/menu/service.py::MenuService",
+      "target": "src/modules/menu/dao.py::MenuDao"
+    },
+    {
+      "id": "src/modules/order/controller.py::OrderController->src/modules/order/service.py::OrderService",
+      "source": "src/modules/order/controller.py::OrderController",
+      "target": "src/modules/order/service.py::OrderService"
+    },
+    {
+      "id": "src/modules/order/controller.py::OrderController->src/modules/menu/service.py::MenuService",
+      "source": "src/modules/order/controller.py::OrderController",
+      "target": "src/modules/menu/service.py::MenuService"
+    },
+    {
+      "id": "src/modules/order/controller.py::OrderController->src/modules/user/service.py::UserService",
+      "source": "src/modules/order/controller.py::OrderController",
+      "target": "src/modules/user/service.py::UserService"
+    },
+    {
+      "id": "src/modules/order/service.py::OrderService->src/modules/order/dao.py::OrderDao",
+      "source": "src/modules/order/service.py::OrderService",
+      "target": "src/modules/order/dao.py::OrderDao"
+    },
+    {
+      "id": "src/modules/order/service.py::OrderService->src/modules/menu/service.py::MenuService",
+      "source": "src/modules/order/service.py::OrderService",
+      "target": "src/modules/menu/service.py::MenuService"
+    },
+    {
+      "id": "src/modules/order/service.py::OrderService->src/modules/user/service.py::UserService",
+      "source": "src/modules/order/service.py::OrderService",
+      "target": "src/modules/user/service.py::UserService"
+    },
+    {
+      "id": "src/modules/recommend/controller.py::RecommendController->src/modules/recommend/service.py::RecommendService",
+      "source": "src/modules/recommend/controller.py::RecommendController",
+      "target": "src/modules/recommend/service.py::RecommendService"
+    },
+    {
+      "id": "src/modules/recommend/controller.py::RecommendController->src/modules/menu/service.py::MenuService",
+      "source": "src/modules/recommend/controller.py::RecommendController",
+      "target": "src/modules/menu/service.py::MenuService"
+    },
+    {
+      "id": "src/modules/recommend/service.py::RecommendService->src/modules/menu/dao.py::MenuDao",
+      "source": "src/modules/recommend/service.py::RecommendService",
+      "target": "src/modules/menu/dao.py::MenuDao"
+    },
+    {
+      "id": "src/modules/recommend/service.py::RecommendService->src/modules/order/dao.py::OrderDao",
+      "source": "src/modules/recommend/service.py::RecommendService",
+      "target": "src/modules/order/dao.py::OrderDao"
+    },
+    {
+      "id": "src/modules/stats/controller.py::StatsController->src/modules/stats/service.py::StatsService",
+      "source": "src/modules/stats/controller.py::StatsController",
+      "target": "src/modules/stats/service.py::StatsService"
+    },
+    {
+      "id": "src/modules/stats/service.py::StatsService->src/modules/user/dao.py::UserDao",
+      "source": "src/modules/stats/service.py::StatsService",
+      "target": "src/modules/user/dao.py::UserDao"
+    },
+    {
+      "id": "src/modules/stats/service.py::StatsService->src/modules/menu/dao.py::MenuDao",
+      "source": "src/modules/stats/service.py::StatsService",
+      "target": "src/modules/menu/dao.py::MenuDao"
+    },
+    {
+      "id": "src/modules/stats/service.py::StatsService->src/modules/order/dao.py::OrderDao",
+      "source": "src/modules/stats/service.py::StatsService",
+      "target": "src/modules/order/dao.py::OrderDao"
+    },
+    {
+      "id": "src/modules/user/controller.py::UserController->src/modules/user/service.py::UserService",
+      "source": "src/modules/user/controller.py::UserController",
+      "target": "src/modules/user/service.py::UserService"
+    },
+    {
+      "id": "src/modules/user/controller.py::UserController->src/modules/order/service.py::OrderService",
+      "source": "src/modules/user/controller.py::UserController",
+      "target": "src/modules/order/service.py::OrderService"
+    },
+    {
+      "id": "src/modules/user/service.py::UserService->src/modules/user/dao.py::UserDao",
+      "source": "src/modules/user/service.py::UserService",
+      "target": "src/modules/user/dao.py::UserDao"
+    }
+  ]
+}

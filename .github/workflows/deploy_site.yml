@@ -5,6 +5,7 @@ on:
     branches: [main]
     paths:
       - "website/**"
+      - "example_projects/**"
       - ".github/workflows/deploy_site.yml"
   workflow_dispatch:
 
@@ -48,18 +49,23 @@ jobs:
         working-directory: website
         run: pnpm install --frozen-lockfile
 
-      # 5. 打包文档站，产物在 website/doc_build
+      # 5. 把最新示例项目源码同步为前端 JSON 快照
+      - name: Sync example snapshots
+        working-directory: website
+        run: node scripts/sync-examples.mjs
+
+      # 6. 打包文档站，产物在 website/doc_build
       - name: Build site
         working-directory: website
         run: pnpm run build
 
-      # 6. 上传打包产物，交给 GitHub Pages
+      # 7. 上传打包产物，交给 GitHub Pages
       - name: Upload pages artifact
         uses: actions/upload-pages-artifact@v3
         with:
           path: website/doc_build
 
-      # 7. 发布到 GitHub Pages
+      # 8. 发布到 GitHub Pages
       - name: Deploy to GitHub Pages
         id: deployment
         uses: actions/deploy-pages@v4

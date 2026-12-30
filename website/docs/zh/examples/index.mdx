@@ -10,10 +10,10 @@ import { ExampleBrowser } from '../../../components/ExampleBrowser';
 - Tortoise 原生 SQL：`Sql`、`Select`、`Insert`、`Update`、`Delete`、参数化绑定与返回映射
 - 所有 HTTP 接口统一使用 `BaseResp` 包装并声明 `response_model`
 
-该项目同时是仓库的测试夹具，入口为 `tests/main.py`（下方文件树中的 `main.py`），在 `tests/` 目录下运行 `python main.py` 启动（端口 8000），或运行 `pytest` 执行测试。
+该项目同时是仓库的测试夹具，入口为 `example_projects/api_showcase/main.py`（下方文件树中的 `main.py`）；先 `cd example_projects/api_showcase` 再执行 `python main.py` 启动（端口 8000），或在 `tests/` 目录运行 `pytest` 执行测试。
 
 右侧内置了在线调试面板：始终使用内置 OpenAPI 快照与模拟响应，无需启动后端即可填写参数并看到模拟的请求与响应；用户数据与查询结果在模拟会话内保持一致，点击面板上的「重置」可恢复全部初始数据。启动服务后，可访问各子应用的 Swagger 文档：`http://127.0.0.1:8000/app1/docs`、`http://127.0.0.1:8000/app2/docs`。
 
-想了解业务项目如何按模块分层组织，见 [项目组织方式](/examples/project-structure)。
+想了解相对完整的业务项目如何按模块分层组织，见 [点餐系统](/examples/order-system)。
 
 <ExampleBrowser lang="zh" />

@@ -288,6 +288,4 @@ class UseMiddlewareRecord:
         return self
 
 
-# ----------------------------------------------------- exception ---------------------------------------------------- #
-class InjectFailException(Exception):
-    """inject fail"""
+class UseMiddlewareReturnValuePlaceholder: ...

@@ -52,7 +52,8 @@ A route decorator returning the **original function** and marking `is_mcp_tool` 
 ## Example
 
 ```python
-from fastapi_boot.core import Controller, Get, MCPTool, provide_app
+from fastapi_boot.core import Controller, Get, provide_app
+from fastapi_boot.mcp_utils import MCPTool
 
 
 @Controller('/book')

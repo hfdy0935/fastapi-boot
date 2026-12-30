@@ -18,65 +18,77 @@ uv add fastapi-boot
 
 按需安装可选能力：
 
-| Extra                | 内容                              |
-| -------------------- | --------------------------------- |
-| `[mcp]`              | `fastmcp>=4.2.11`，MCP 工具注册   |
-| `[db]`               | Tortoise ORM + SQLite 驱动        |
-| `[db-mysql]`         | Tortoise ORM + MySQL 驱动          |
-| `[db-postgresql]`    | Tortoise ORM + PostgreSQL 驱动    |
-| `[db-all]`           | 以上全部数据库驱动                 |
+| Extra             | 内容                            |
+| ----------------- | ------------------------------- |
+| `[mcp]`           | `fastmcp>=4.2.11`，MCP 工具注册 |
+| `[db]`            | Tortoise ORM + SQLite 驱动      |
+| `[db-mysql]`      | Tortoise ORM + MySQL 驱动       |
+| `[db-postgresql]` | Tortoise ORM + PostgreSQL 驱动  |
+| `[db-all]`        | 以上全部数据库驱动              |
 
 ```bash
 pip install "fastapi-boot[mcp]"
 pip install "fastapi-boot[db]"
 ```
 
-## 最小示例
+## 最小示例（与原生 FastAPI 混用）
 
-新建 `main.py`：
+fastapi-boot 不是独立框架，也不要求把所有路由都改成 `@Controller`。新建 `main.py`，先用 `provide_app` 创建标准 `FastAPI` 实例并挂载 fastapi-boot 视图，再继续添加原生路由与 `APIRouter`：
 
 ```python
 import uvicorn
-from typing import Annotated
-from fastapi import Query
-from fastapi_boot.core import Controller, Get, Post, provide_app
+from fastapi import APIRouter
+from fastapi_boot.core import Controller, Get, provide_app
 
 
-# FBV：函数视图，直接挂在应用上
-@Get('/r1')
-def top_level_fbv1():
-    return '/r1'
+# 1. fastapi-boot Controller
+@Controller('/boot', tags=['FastAPI Boot'])
+class BootController:
+    @Get('/hello')
+    def hello(self):
+        return {'from': 'fastapi-boot'}
 
 
-# FBV：挂在 Controller 上，共享它的前缀
-@Controller('/r2').get('')
-def top_level_fbv2():
-    return '/r2'
+# 2. 先用 provide_app 创建 FastAPI 实例并挂载 fastapi-boot 视图
+app = provide_app(controllers=[BootController])
 
 
-# CBV：类视图（推荐）
-@Controller('/r3')
-class CBVController:
-    @Get('/1')
-    async def cbv_endpoint1(self):
-        return '/r3/1'
-
-    @Post('/2')
-    def cbv_endpoint2(self, q: Annotated[str, Query()]):
-        return dict(query=q, path='/r3/2')
+# 3. 再添加原生 FastAPI 路由（路径保持一致，仅前缀不同）
+@app.get('/native/hello', tags=['FastAPI'])
+def native_route():
+    return {'from': 'fastapi'}
 
 
-# 所有视图都要在这里注册，否则不会被挂载
-app = provide_app(controllers=[top_level_fbv1, top_level_fbv2, CBVController])
+# 4. 原生 APIRouter 照常 include
+router = APIRouter(prefix='/native-router', tags=['FastAPI'])
+
+
+@router.get('/hello')
+def router_hello():
+    return 'pong'
+
+
+app.include_router(router)
 
 
 if __name__ == '__main__':
     uvicorn.run('main:app', reload=True)
 ```
 
-最终接口：`GET /r1`、`GET /r2`、`GET /r3/1`、`POST /r3/2`。
+最终接口：`GET /boot/hello`、`GET /native/hello`、`GET /native-router/hello`，路径保持一致，仅前缀不同。
+
+Swagger UI 中通过 `tags` 将两个框架的接口分组展示：
+
+![Swagger UI 中按 tags 分组展示 FastAPI 与 FastAPI Boot 接口](/swagger-mixed.png)
 
 启动后访问 `http://127.0.0.1:8000/docs` 查看自动生成的接口文档。
+
+说明：
+
+- 原生 `@app.get`、`APIRouter`、`include_router`、`mount`、lifespan、异常处理器、CORS、`add_middleware` 等 FastAPI 能力全部保留，且不需要放进 `controllers`。
+- fastapi-boot 声明的 `@Get` / `@Controller` 等视图需要放进 `provide_app(controllers=[...])` 才会挂载；`use_dep`、按层中间件、`@MCPTool()` 也只作用于这些 fastapi-boot 视图。
+- 示例先 `provide_app()` 创建 app 再追加原生路由；也可以先创建并配置 `FastAPI` 实例，再 `provide_app(app=app, controllers=[...])` 追加挂载。
+- 原生路由继续使用 FastAPI 原生 `Depends`、中间件与依赖解析；fastapi-boot 不会接管或改写它们。
 
 ## 核心心智模型：先收集，后挂载
 
@@ -118,12 +130,12 @@ HTTP 请求
 fastapi-boot --name=Demo --host=127.0.0.1 --port=8000 --reload
 ```
 
-| 参数       | 默认值      | 说明                                       |
-| ---------- | ----------- | ------------------------------------------ |
-| `--name`   | `demo`      | Controller 名称，决定生成的文件路径         |
-| `--host`   | `127.0.0.1` | 监听地址                                   |
-| `--port`   | `8000`      | 监听端口                                   |
-| `--reload` | 关闭        | 是否开启热重载                             |
+| 参数       | 默认值      | 说明                                |
+| ---------- | ----------- | ----------------------------------- |
+| `--name`   | `demo`      | Controller 名称，决定生成的文件路径 |
+| `--host`   | `127.0.0.1` | 监听地址                            |
+| `--port`   | `8000`      | 监听端口                            |
+| `--reload` | 关闭        | 是否开启热重载                      |
 
 生成结构：
 

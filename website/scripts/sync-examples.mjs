@@ -3,6 +3,7 @@
 import { readdirSync, readFileSync, writeFileSync, mkdirSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { buildDependencyGraph } from './graph/index.mjs';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(__dirname, '../..');
@@ -10,34 +11,32 @@ const OUT_DIR = path.resolve(__dirname, '../examples');
 
 const PROJECTS = [
   {
-    name: 'test_project',
-    src: 'tests/src/test_project',
-    out: 'feature/files.json',
-    // 文件树路径与代码中的 import 保持一致（从 tests/ 运行目录起算）
-    prefix: 'src/test_project',
-    // 示例项目的统一启动入口（tests/main.py），与 src 并列显示在文件树顶层
-    extra: [{ path: 'main.py', src: 'tests/main.py' }],
+    name: 'api_showcase',
+    src: 'example_projects/api_showcase',
+    out: 'api-showcase/files.json',
+    prefix: '',
+    fallbackApp: 'api-showcase',
   },
   {
     name: 'order_system',
-    src: 'tests/src/order_system',
-    out: 'order/files.json',
-    prefix: 'src/order_system',
-    // 点餐系统自己的启动入口，以顶层 main.py 显示（与功能示例结构一致）
-    skip: ['main.py'],
-    extra: [{ path: 'main.py', src: 'tests/src/order_system/main.py' }],
+    src: 'example_projects/order_system',
+    out: 'order-system/files.json',
+    prefix: '',
+    fallbackApp: 'order',
   },
   {
     name: 'subapp_demo',
-    src: 'tests/src/subapp_demo',
+    src: 'example_projects/subapp_demo',
     out: 'subapp/files.json',
     prefix: '',
+    fallbackApp: 'subapp',
   },
   {
     name: 'tortoise_demo',
-    src: 'tests/src/tortoise_demo',
+    src: 'example_projects/tortoise_demo',
     out: 'tortoise/files.json',
     prefix: '',
+    fallbackApp: 'tortoise',
   },
 ];
 
@@ -76,6 +75,24 @@ for (const project of PROJECTS) {
   console.log(
     `[sync-examples] ${files.length} files -> ${path.relative(process.cwd(), out)}`,
   );
+
+  // 构建期解析依赖图，前端直接读取生成的 graph.json
+  const graphMapPath = path.join(
+    OUT_DIR,
+    project.out.replace(/files\.json$/, 'graph_map.json'),
+  );
+  let graphMap;
+  try {
+    graphMap = JSON.parse(readFileSync(graphMapPath, 'utf8'));
+  } catch {
+    graphMap = undefined;
+  }
+  const graph = buildDependencyGraph(files, project.fallbackApp, graphMap);
+  const graphOut = path.join(OUT_DIR, project.out.replace(/files\.json$/, 'graph.json'));
+  writeFileSync(graphOut, `${JSON.stringify(graph, null, 2)}\n`);
+  console.log(
+    `[sync-examples] ${graph.nodes.length} nodes / ${graph.edges.length} edges -> ${path.relative(process.cwd(), graphOut)}`,
+  );
 }
 
 // 若示例服务正在运行，顺带刷新调试面板使用的 OpenAPI 快照；
@@ -102,16 +119,16 @@ await Promise.all([
   refreshSpec(
     'app1',
     `${OPENAPI_BASE}/app1/openapi.json`,
-    path.join(OUT_DIR, 'feature/openapi/app1.json'),
+    path.join(OUT_DIR, 'api-showcase/openapi/app1.json'),
   ),
   refreshSpec(
     'app2',
     `${OPENAPI_BASE}/app2/openapi.json`,
-    path.join(OUT_DIR, 'feature/openapi/app2.json'),
+    path.join(OUT_DIR, 'api-showcase/openapi/app2.json'),
   ),
   refreshSpec(
     'order',
     `${ORDER_BASE}/openapi.json`,
-    path.join(OUT_DIR, 'order/openapi/order.json'),
+    path.join(OUT_DIR, 'order-system/openapi/order.json'),
   ),
 ]);

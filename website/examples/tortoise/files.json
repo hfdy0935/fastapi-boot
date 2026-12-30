@@ -3,35 +3,39 @@
   "files": [
     {
       "path": "main.py",
-      "content": "from contextlib import asynccontextmanager\r\n\r\nimport uvicorn\r\nfrom fastapi import FastAPI\r\nfrom tortoise.contrib.fastapi import RegisterTortoise\r\n\r\nfrom fastapi_boot.core import provide_app\r\nfrom src.config import TortoiseConfig\r\nfrom src.controller import UserController\r\n\r\n_register = RegisterTortoise(\r\n    db_url=TortoiseConfig.db_url,\r\n    modules={'models': TortoiseConfig.modules},\r\n    generate_schemas=True,\r\n)\r\n\r\n\r\n@asynccontextmanager\r\nasync def lifespan(_: FastAPI):\r\n    async with _register:\r\n        yield\r\n\r\n\r\napp = provide_app(FastAPI(lifespan=lifespan), controllers=[UserController])\r\n\r\nif __name__ == '__main__':\r\n    uvicorn.run('main:app', reload=True)\r\n"
+      "content": "import uvicorn\n\n\nif __name__ == '__main__':\n    uvicorn.run('src.app:app', reload=True)\n"
     },
     {
       "path": "src/__init__.py",
-      "content": "# 示例源码包\r\n"
+      "content": "# 示例源码包\n"
+    },
+    {
+      "path": "src/app.py",
+      "content": "from contextlib import asynccontextmanager\n\nfrom fastapi import FastAPI\nfrom tortoise.contrib.fastapi import RegisterTortoise\n\nfrom fastapi_boot.core import provide_app\nfrom src.config import TortoiseConfig\nfrom src.controller import UserController\n\n_register = RegisterTortoise(\n    db_url=TortoiseConfig.db_url,\n    modules={'models': TortoiseConfig.modules},\n    generate_schemas=True,\n)\n\n\n@asynccontextmanager\nasync def lifespan(_: FastAPI):\n    async with _register:\n        yield\n\n\napp = provide_app(FastAPI(lifespan=lifespan), controllers=[UserController])\n"
     },
     {
       "path": "src/config.py",
-      "content": "from typing import Final\r\n\r\n\r\nclass TortoiseConfig:\r\n    db_url: Final[str] = 'sqlite://db.sqlite3'\r\n    modules: Final[list[str]] = ['src.model']\r\n"
+      "content": "from typing import Final\n\n\nclass TortoiseConfig:\n    db_url: Final[str] = 'sqlite://db.sqlite3'\n    modules: Final[list[str]] = ['src.model']\n"
     },
     {
       "path": "src/controller.py",
-      "content": "from fastapi_boot.core import Controller, Get, Post\r\nfrom src.schema import UserDTO, UserVO\r\nfrom src.service import UserService\r\n\r\n\r\n@Controller('/user')\r\nclass UserController:\r\n    service: UserService\r\n\r\n    # 静态路径写在动态路径之前\r\n    @Get('/adults')\r\n    async def adults(self) -> list[UserVO]:\r\n        return await self.service.older_than(18)\r\n\r\n    @Get('/{user_id}')\r\n    async def get_user(self, user_id: int) -> UserVO:\r\n        return await self.service.get_by_id(user_id)\r\n\r\n    @Post()\r\n    async def create(self, dto: UserDTO) -> int:\r\n        return await self.service.create(dto)\r\n"
+      "content": "from fastapi_boot.core import Controller, Get, Post\nfrom src.schema import UserDTO, UserVO\nfrom src.service import UserService\n\n\n@Controller('/user')\nclass UserController:\n    service: UserService\n\n    # 静态路径写在动态路径之前\n    @Get('/adults')\n    async def adults(self) -> list[UserVO]:\n        return await self.service.older_than(18)\n\n    @Get('/{user_id}')\n    async def get_user(self, user_id: int) -> UserVO | None:\n        return await self.service.get_by_id(user_id)\n\n    @Post()\n    async def create(self, dto: UserDTO) -> int:\n        return await self.service.create(dto)\n"
     },
     {
       "path": "src/dao.py",
-      "content": "from fastapi_boot.core import Injectable\r\nfrom fastapi_boot.tortoise_utils import Delete, Insert, Select, Update\r\nfrom src.model import User\r\nfrom src.schema import UserDTO, UserVO\r\n\r\n# 三种写法都在本文件：\r\n#   写法一：装饰 DAO 方法，见下方 UserDao 的装饰方法（配合 @Injectable 注入到 Service，推荐）\r\n#   写法二：顶层函数装饰器，见下方 query_older_than（普通函数同样可用，只是没有 self）\r\n#   写法三：直接调用（非装饰器），见下方 UserDao.find_by_name\r\n\r\n\r\n# 写法二：顶层函数装饰器\r\n@Select('select * from {table} where age>{age}').fill(table=User.Meta.table)\r\nasync def query_older_than(age: int) -> list[UserVO]: ...\r\n\r\n\r\n# 写法一：装饰 DAO 方法\r\n@Injectable\r\nclass UserDao:\r\n    @Select('select * from {table} where id={id}').fill(table=User.Meta.table)\r\n    async def get_by_id(self, id: int) -> UserVO: ...\r\n\r\n    @Select('select * from {table} where age>{age}').fill(table=User.Meta.table)\r\n    async def older_than(self, age: int) -> list[UserVO]: ...\r\n\r\n    @Insert('insert into {table} (name, age) values ({dto.name}, {dto.age})').fill(\r\n        table=User.Meta.table\r\n    )\r\n    async def create(self, dto: UserDTO) -> int: ...\r\n\r\n    @Update('update {table} set age={dto.age} where name={dto.name}').fill(\r\n        table=User.Meta.table\r\n    )\r\n    async def update_age(self, dto: UserDTO) -> int: ...\r\n\r\n    @Delete('delete from {table} where name={name}').fill(table=User.Meta.table)\r\n    async def delete_by_name(self, name: str) -> int: ...\r\n\r\n    # 写法三：直接调用（非装饰器），execute(期望类型, 参数...)\r\n    async def find_by_name(self, name: str) -> UserVO:\r\n        return await (\r\n            Select('select * from {table} where name={name}')\r\n            .fill(table=User.Meta.table)\r\n            .execute(UserVO, name=name)\r\n        )\r\n"
+      "content": "from fastapi_boot.core import Injectable\nfrom fastapi_boot.tortoise_utils import Delete, Insert, Select, Update\nfrom src.model import User\nfrom src.schema import UserDTO, UserVO\n\n# 三种写法都在本文件：\n#   写法一：装饰 DAO 方法，见下方 UserDao 的装饰方法（配合 @Injectable 注入到 Service，推荐）\n#   写法二：顶层函数装饰器，见下方 query_older_than（普通函数同样可用，只是没有 self）\n#   写法三：直接调用（非装饰器），见下方 UserDao.find_by_name\n\n\n# 写法二：顶层函数装饰器\n@Select('select * from {table} where age>{age}').fill(table=User.Meta.table)\nasync def query_older_than(age: int) -> list[UserVO]: ...\n\n\n# 写法一：装饰 DAO 方法\n@Injectable\nclass UserDao:\n    @Select('select * from {table} where id={id}').fill(table=User.Meta.table)\n    async def get_by_id(self, id: int) -> UserVO: ...\n\n    @Select('select * from {table} where age>{age}').fill(table=User.Meta.table)\n    async def older_than(self, age: int) -> list[UserVO]: ...\n\n    @Insert('insert into {table} (name, age) values ({dto.name}, {dto.age})').fill(\n        table=User.Meta.table\n    )\n    async def create(self, dto: UserDTO) -> int: ...\n\n    @Update('update {table} set age={dto.age} where name={dto.name}').fill(\n        table=User.Meta.table\n    )\n    async def update_age(self, dto: UserDTO) -> int: ...\n\n    @Delete('delete from {table} where name={name}').fill(table=User.Meta.table)\n    async def delete_by_name(self, name: str) -> int: ...\n\n    # 写法三：直接调用（非装饰器），execute(期望类型, 参数...)\n    async def find_by_name(self, name: str) -> UserVO | None:\n        return await (\n            Select('select * from {table} where name={name}')\n            .fill(table=User.Meta.table)\n            .execute(UserVO, name=name)\n        )\n"
     },
     {
       "path": "src/model.py",
-      "content": "from tortoise import Model, fields\r\n\r\n\r\nclass User(Model):\r\n    id = fields.IntField(primary_key=True, generated=True)\r\n    name = fields.CharField(max_length=20)\r\n    age = fields.IntField()\r\n\r\n    class Meta:\r\n        table = 'user'\r\n"
+      "content": "from tortoise import Model, fields\n\n\nclass User(Model):\n    id = fields.IntField(primary_key=True, generated=True)\n    name = fields.CharField(max_length=20)\n    age = fields.IntField()\n\n    class Meta:\n        table = 'user'\n"
     },
     {
       "path": "src/schema.py",
-      "content": "from pydantic import BaseModel\r\n\r\n\r\nclass UserVO(BaseModel):\r\n    id: int\r\n    name: str\r\n    age: int\r\n\r\n\r\nclass UserDTO(BaseModel):\r\n    name: str\r\n    age: int\r\n"
+      "content": "from pydantic import BaseModel\n\n\nclass UserVO(BaseModel):\n    id: int\n    name: str\n    age: int\n\n\nclass UserDTO(BaseModel):\n    name: str\n    age: int\n"
     },
     {
       "path": "src/service.py",
-      "content": "from fastapi_boot.core import Injectable\r\nfrom src.dao import UserDao\r\nfrom src.schema import UserDTO, UserVO\r\n\r\n\r\n@Injectable\r\nclass UserService:\r\n    dao: UserDao\r\n\r\n    async def get_by_id(self, id: int) -> UserVO:\r\n        return await self.dao.get_by_id(id)\r\n\r\n    async def older_than(self, age: int) -> list[UserVO]:\r\n        return await self.dao.older_than(age)\r\n\r\n    async def create(self, dto: UserDTO) -> int:\r\n        return await self.dao.create(dto)\r\n"
+      "content": "from fastapi_boot.core import Injectable\nfrom src.dao import UserDao\nfrom src.schema import UserDTO, UserVO\n\n\n@Injectable\nclass UserService:\n    dao: UserDao\n\n    async def get_by_id(self, id: int) -> UserVO | None:\n        return await self.dao.get_by_id(id)\n\n    async def older_than(self, age: int) -> list[UserVO]:\n        return await self.dao.older_than(age)\n\n    async def create(self, dto: UserDTO) -> int:\n        return await self.dao.create(dto)\n"
     }
   ]
 }

@@ -10,14 +10,15 @@
 pip install "fastapi-boot[mcp]"
 ```
 
-Importing `MCPTool` without `fastmcp` installed fails.
+`MCPTool` lives in `fastapi_boot.mcp_utils`; importing it without `fastmcp` installed fails.
 
 ## Basic usage
 
 Stack `@MCPTool()` **above** the HTTP decorator on a `@Controller` method:
 
 ```python
-from fastapi_boot.core import Controller, Get, MCPTool, Post, provide_app
+from fastapi_boot.core import Controller, Get, Post, provide_app
+from fastapi_boot.mcp_utils import MCPTool
 
 
 @Controller('/book')
@@ -52,7 +53,8 @@ The tool name defaults to the method name (**without** the Controller prefix), a
 
 ```python
 from fastapi import FastAPI
-from fastapi_boot.core import MCPTool, provide_app
+from fastapi_boot.core import provide_app
+from fastapi_boot.mcp_utils import MCPTool
 
 app = FastAPI()
 mcp = app.mcp()

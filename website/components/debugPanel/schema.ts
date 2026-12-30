@@ -105,7 +105,7 @@ export function extractOperations(spec: Spec): Operation[] {
   return ops;
 }
 
-export function buildForms(data: Spec): Record<string, FormState> {
+export function buildForms(data: Spec, keyPrefix = ''): Record<string, FormState> {
   const schemas = data.components?.schemas ?? {};
   const nextForms: Record<string, FormState> = {};
   for (const op of extractOperations(data)) {
@@ -117,7 +117,7 @@ export function buildForms(data: Spec): Record<string, FormState> {
       const example = exampleFromSchema(schema, schemas);
       if (example !== undefined) body = JSON.stringify(example, null, 2);
     }
-    nextForms[`${op.method} ${op.path}`] = {
+    nextForms[`${keyPrefix}${op.method} ${op.path}`] = {
       params,
       body,
       loading: false,

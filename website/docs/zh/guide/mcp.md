@@ -10,14 +10,15 @@
 pip install "fastapi-boot[mcp]"
 ```
 
-未安装 `fastmcp` 时导入 `MCPTool` 会失败。
+`MCPTool` 位于 `fastapi_boot.mcp_utils`；未安装 `fastmcp` 时导入会失败。
 
 ## 基本用法
 
 在 `@Controller` 方法上，把 `@MCPTool()` 叠在 HTTP 装饰器**外层**：
 
 ```python
-from fastapi_boot.core import Controller, Get, MCPTool, Post, provide_app
+from fastapi_boot.core import Controller, Get, Post, provide_app
+from fastapi_boot.mcp_utils import MCPTool
 
 
 @Controller('/book')
@@ -52,7 +53,8 @@ app = provide_app(controllers=[BookController])
 
 ```python
 from fastapi import FastAPI
-from fastapi_boot.core import MCPTool, provide_app
+from fastapi_boot.core import provide_app
+from fastapi_boot.mcp_utils import MCPTool
 
 app = FastAPI()
 mcp = app.mcp()

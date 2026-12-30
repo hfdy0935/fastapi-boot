@@ -1,0 +1,29 @@
+import { ExampleBrowser } from '../../../components/ExampleBrowser';
+
+This page uses a relatively complete ordering system to show how to organize a larger project by modules and layers with FastAPI Boot. The project is split into user, menu, order, stats, and recommend modules; each module includes `controller.py`, `service.py`, `dao.py`, and `schema.py` as needed, while Tortoise models shared by multiple services live in `src/shared/models/` (one file per domain), and reusable request dependencies live in `src/shared/hooks/`. The code viewer below shows the complete file tree and source code.
+
+- **User module**: manages users with list, detail, create, and per-user order list endpoints
+- **Menu module**: manages dish price and stock with list, detail, create, stock reduction/restoration, and dish order queries
+- **Order module**: queries are public; write operations (create/cancel) resolve the current user from the `Authorization: Bearer <user-id>` header via `use_dep(use_current_user_id)` (401 when missing or invalid), isolated by a nested `@Prefix()` layer. Creating an order validates the user, dish, and stock before deducting stock; cancelling checks status and restores stock. The order layer also uses `use_http_middleware` for request logging and timing (the `X-Request-Duration-Ms` response header), and supports querying orders by user and the dish of an order.
+- **Stats module**: aggregates user count, dish count, order count, cancelled orders, and total stock via `/stats/overview`
+- **Recommend module**: ranks dishes by sales from created orders via `/recommend/dishes`, plus per-dish sales rank via `/recommend/dishes/{dish_id}`
+
+Layer responsibilities:
+
+| File            | Responsibility                                                          |
+| --------------- | ----------------------------------------------------------------------- |
+| `controller.py` | Handle requests, validate input, return `BaseResp`; no business logic   |
+| `service.py`    | Business orchestration (orders, stock checks), may inject services/DAOs |
+| `dao.py`        | Data access with Tortoise raw SQL or QuerySet                           |
+| `model.py`      | Module-local table models; shared models go in `src/shared/models/`         |
+| `schema.py`     | Pydantic request/response models                                        |
+
+The entry `src/app.py` creates the app and registers each module's Controller; `src/shared/lifespan.py` initializes the database and seeds sample users and dishes; `src/config.py` keeps database configuration in one place; `src/shared/models/` defines the shared Tortoise models per domain; `src/shared/hooks/use_pagination.py` provides a shared pagination hook (`page` / `page_size` → `offset` / `limit`); because only the list endpoint uses it, it is declared directly in the function signature via `Depends(...)` per best practice. `use_auth.py` resolves the authenticated user id from `Authorization: Bearer <user-id>` (in this demo the value after Bearer is the user id; production should use a signed token such as JWT) and is shared by the create/cancel endpoints, so it is declared once via `use_dep` on the nested `@Prefix()` layer; the user id is used for ownership checks (you can only order or cancel your own orders; cross-user access returns 403); `src/shared/middlewares/request_log.py` provides layer-scoped request logging.
+
+For dependencies, `UserController` injects both `UserService` and `OrderService` to query a user and their orders; `OrderService` no longer depends on other modules' DAOs directly, instead injecting `UserService`, `MenuService`, and `OrderDao` to reuse user validation and stock reduction/restoration; `StatsService` injects all three DAOs for aggregation, and `RecommendService` injects `MenuDao` and `OrderDao` for sales ranking. Click Dependencies above the code area to inspect and drag the dependency graph.
+
+Authentication is not implemented as global middleware; it is declared on the order module's `@Prefix()` layer via `use_dep(use_current_user_id)`. Middleware fits cross-cutting concerns such as logging and timing, while dependency injection lets you scope auth precisely per route/layer and keeps FastAPI dependency resolution and `HTTPException` handling. The Service layer holds the business rules: user/dish/stock validation on create and cancel, stock reduction and restoration, order state transitions, stats aggregation, and sales ranking. Controllers only receive input and wrap responses; DAOs only handle data access.
+
+The debug panel uses the built-in OpenAPI snapshot with simulated responses, so you can query users/dishes, create orders, reduce stock, see out-of-stock errors, and inspect stats and recommendations; the Reset button restores the initial data. To run the real service, first `cd example_projects/order_system`, then run `python main.py` (or `uvicorn app:app --port 8001`); the `main.py` in the file tree below is the ordering system's entry.
+
+<ExampleBrowser lang="en" project="order-system" />

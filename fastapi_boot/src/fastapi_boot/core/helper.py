@@ -1,17 +1,18 @@
 from collections.abc import Callable, Coroutine
-from typing import Any, Literal, Protocol, TypeVar, ParamSpec
+from typing import TYPE_CHECKING, Any, Literal, Protocol, TypeVar, ParamSpec
 from fastapi import Depends, FastAPI, Request, Response, WebSocket
-from fastmcp import FastMCP
 
-from .const import (
+from .constants import PropNameConstant
+from .model import UseMiddlewareRecord, UseMiddlewareReturnValuePlaceholder
+from .stores import (
     APPTaskParams,
-    PropNameConstant,
-    UseMiddlewareReturnValuePlaceholder,
-    dep_store,
     app_task_store,
+    dep_store,
     use_dep_record_store,
 )
-from .model import UseMiddlewareRecord
+
+if TYPE_CHECKING:
+    from fastmcp import FastMCP
 
 T = TypeVar('T')
 
@@ -184,8 +185,8 @@ class DispatchCls(Protocol):
 
 def provide_app(
     app: FastAPI | None = None,
-    controllers: list[Any] = [],
-    mcp: FastMCP | None = None,
+    controllers: list[Any] | None = None,
+    mcp: 'FastMCP | None' = None,
 ) -> FastAPI:
     """启动入口
 
@@ -202,7 +203,7 @@ def provide_app(
     app = app or FastAPI()
     # emit controller tasks
     app_task_param = APPTaskParams(app=app, mcp=mcp)
-    for controller in controllers:
+    for controller in controllers or []:
         app_task_store.emit(id(controller), app_task_param)
     return app
 

@@ -1,5 +1,18 @@
 # 发布记录
 
+## 2026-12-30
+
+- MCP 能力拆分为独立模块 `fastapi_boot.mcp_utils`（`from fastapi_boot.mcp_utils import MCPTool`），核心包不再依赖 `fastmcp`；同时将注解适配、端点适配与 Controller 记录绑定逻辑改为模块级函数。
+- 重组示例项目：统一放到 `example_projects/`，各项目使用独立的 `main.py` 启动入口与 `src` 目录结构；测试夹具迁入 `tests/fixture/`，pytest 测试文件统一扁平放在 `tests/` 下（集成测试以 `_integration.py` 区分）。
+- 扩展点餐系统示例：新增 `stats`、`recommend` 模块与跨模块 Service 引用，补充菜品订单、用户订单、订单菜品、热销排行等接口，并同步 OpenAPI 快照、mock 与接口高亮映射。
+- 文档站示例页重命名与导航更新：第一个示例改为「API 用法示例 / API Showcase」，第二个改为「点餐系统 / Ordering System」。
+- 文档站依赖图升级：新增 `FastAPI` 根应用与子应用挂载层级；支持节点拖拽、悬浮高亮上下游、Command/Ctrl + 滚轮缩放、画布平移、双指缩放、导出 SVG/PNG 以及节点跳转源码。
+- 依赖图数据改为构建期生成：解析器移至 `website/scripts/graph/`，同步脚本输出 `graph.json`；节点定位与 App 挂载使用 `graph_map.json` 锚点配置。
+- 调试面板支持多应用接口合并展示并按 App 分区，App 标题支持跳转源码；Mock 校验对齐 FastAPI 422 错误格式，补齐 `json_invalid`、必填 query 参数与路径参数校验。
+- 优化请求卡片、分区标题、分组数量与工具栏样式；工具条按钮统一为图标 + 悬浮提示，所有悬浮提示统一为 `HoverHint` 样式；代码区文件路径改为普通文本色。
+- 整理文档站代码结构：配置与 mock 移至 `website/data/`，样式拆分为 `website/styles/examples/*.css`。
+- 修复 CI 测试缺少 `fastmcp` 的问题：测试项目依赖改为 `fastapi-boot[mcp]`；部署 workflow 在构建前显式同步示例快照。
+
 ## 2026-12-29
 
 - 修复类视图 `use_dep` 在并发请求下的串值问题：依赖结果改为按请求上下文（ContextVar）隔离，通过 `self.<属性名>` 读取时即使跨越 `await` 也只属于当前请求；同步与异步接口、HTTP 与 MCP 调用均适用。

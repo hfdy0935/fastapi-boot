@@ -2,24 +2,28 @@
   "name": "subapp_demo",
   "files": [
     {
-      "path": "app1/controller.py",
-      "content": "from fastapi_boot.core import Controller, Get\r\n\r\n\r\n@Controller('/user')\r\nclass UserController:\r\n    @Get()\r\n    def fn(self):\r\n        return 'app1'\r\n"
-    },
-    {
-      "path": "app1/main.py",
-      "content": "from fastapi_boot.core import provide_app\r\nfrom app1.controller import UserController\r\n\r\napp = provide_app(controllers=[UserController])\r\n"
-    },
-    {
-      "path": "app2/controller.py",
-      "content": "from fastapi_boot.core import Controller, Get\r\n\r\n\r\n@Controller('/order')\r\nclass OrderController:\r\n    @Get()\r\n    def fn(self):\r\n        return 'app2'\r\n"
-    },
-    {
-      "path": "app2/main.py",
-      "content": "from fastapi_boot.core import provide_app\r\nfrom app2.controller import OrderController\r\n\r\napp = provide_app(controllers=[OrderController])\r\n"
-    },
-    {
       "path": "main.py",
-      "content": "import uvicorn\r\nfrom fastapi import FastAPI\r\n\r\nfrom app1.main import app as app1\r\nfrom app2.main import app as app2\r\n\r\napp = FastAPI()\r\napp.mount('/app1', app1)\r\napp.mount('/app2', app2)\r\n\r\nif __name__ == '__main__':\r\n    uvicorn.run('main:app', reload=True)\r\n"
+      "content": "import uvicorn\nfrom fastapi import FastAPI\n\nfrom src.app1.app import app as app1\nfrom src.app2.app import app as app2\n\napp = FastAPI()\napp.mount('/app1', app1)\napp.mount('/app2', app2)\n\nif __name__ == '__main__':\n    uvicorn.run('main:app', reload=True)\n"
+    },
+    {
+      "path": "src/__init__.py",
+      "content": ""
+    },
+    {
+      "path": "src/app1/app.py",
+      "content": "from fastapi_boot.core import provide_app\nfrom .controller import UserController\n\napp = provide_app(controllers=[UserController])\n"
+    },
+    {
+      "path": "src/app1/controller.py",
+      "content": "from fastapi_boot.core import Controller, Get\n\n\n@Controller('/user')\nclass UserController:\n    @Get()\n    def fn(self):\n        return 'app1'\n"
+    },
+    {
+      "path": "src/app2/app.py",
+      "content": "from fastapi_boot.core import provide_app\nfrom .controller import OrderController\n\napp = provide_app(controllers=[OrderController])\n"
+    },
+    {
+      "path": "src/app2/controller.py",
+      "content": "from fastapi_boot.core import Controller, Get\n\n\n@Controller('/order')\nclass OrderController:\n    @Get()\n    def fn(self):\n        return 'app2'\n"
     }
   ]
 }

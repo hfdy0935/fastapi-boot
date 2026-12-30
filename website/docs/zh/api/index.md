@@ -1,6 +1,6 @@
 # 所有 API
 
-本页是 `fastapi_boot.core` 与 `fastapi_boot.tortoise_utils` 全部公开 API 的分类索引；每个 API 单独一页，作为完整参考包含**签名、参数表、返回值、用法示例、实现原理与注意**；上手流程与场景示例见对应指南章节。
+本页是 `fastapi_boot.core`、`fastapi_boot.mcp_utils` 与 `fastapi_boot.tortoise_utils` 全部公开 API 的分类索引；每个 API 单独一页，作为完整参考包含**签名、参数表、返回值、用法示例、实现原理与注意**；上手流程与场景示例见对应指南章节。
 
 ## 导出列表
 
@@ -17,15 +17,16 @@ from fastapi_boot.core import (
     Injectable, Bean, inject, use_dep,
     # 中间件
     use_http_middleware, use_ws_middleware,
-    # MCP
-    MCPTool,
 )
 
-# Tortoise 工具
+# MCP 工具（可选依赖 fastmcp）
+from fastapi_boot.mcp_utils import MCPTool
+
+# Tortoise 工具（可选依赖 tortoise-orm）
 from fastapi_boot.tortoise_utils import Sql, Select, Update, Insert, Delete
 ```
 
-> 内部模块（`core/routing.py`、`core/model.py`、`core/const.py`、`core/DI.py` 等）不在公开 API 承诺范围内，版本升级可能调整，请勿直接依赖。
+> 内部模块（`core/routing.py`、`core/model.py`、`core/stores.py`、`core/DI.py` 等）不在公开 API 承诺范围内，版本升级可能调整，请勿直接依赖。
 
 ## 应用
 

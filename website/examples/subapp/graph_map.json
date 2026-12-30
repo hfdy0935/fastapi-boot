@@ -1,0 +1,29 @@
+{
+  "nodes": {
+    "__app__:root": {
+      "file": "main.py",
+      "line": 7,
+      "label": "root",
+      "mounts": [
+        "__app__:app1",
+        "__app__:app2"
+      ]
+    },
+    "__app__:app1": {
+      "file": "src/app1/app.py",
+      "line": 4
+    },
+    "__app__:app2": {
+      "file": "src/app2/app.py",
+      "line": 4
+    },
+    "src/app1/controller.py::UserController": {
+      "file": "src/app1/controller.py",
+      "line": 5
+    },
+    "src/app2/controller.py::OrderController": {
+      "file": "src/app2/controller.py",
+      "line": 5
+    }
+  }
+}

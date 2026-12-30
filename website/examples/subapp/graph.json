@@ -1,0 +1,76 @@
+{
+  "nodes": [
+    {
+      "id": "__app__:root",
+      "name": "FastAPI",
+      "role": "app",
+      "file": "main.py",
+      "line": 7,
+      "module": "app",
+      "detail": "root",
+      "typeKey": "root"
+    },
+    {
+      "id": "__app__:app1",
+      "name": "FastAPI",
+      "role": "app",
+      "file": "src/app1/app.py",
+      "line": 4,
+      "module": "app",
+      "detail": "app1",
+      "typeKey": "app1"
+    },
+    {
+      "id": "__app__:app2",
+      "name": "FastAPI",
+      "role": "app",
+      "file": "src/app2/app.py",
+      "line": 4,
+      "module": "app",
+      "detail": "app2",
+      "typeKey": "app2"
+    },
+    {
+      "id": "src/app1/controller.py::UserController",
+      "name": "UserController",
+      "role": "controller",
+      "file": "src/app1/controller.py",
+      "line": 5,
+      "module": "app1",
+      "detail": "/user",
+      "typeKey": "UserController"
+    },
+    {
+      "id": "src/app2/controller.py::OrderController",
+      "name": "OrderController",
+      "role": "controller",
+      "file": "src/app2/controller.py",
+      "line": 5,
+      "module": "app2",
+      "detail": "/order",
+      "typeKey": "OrderController"
+    }
+  ],
+  "edges": [
+    {
+      "id": "__app__:root->__app__:app1",
+      "source": "__app__:root",
+      "target": "__app__:app1"
+    },
+    {
+      "id": "__app__:root->__app__:app2",
+      "source": "__app__:root",
+      "target": "__app__:app2"
+    },
+    {
+      "id": "__app__:app1->src/app1/controller.py::UserController",
+      "source": "__app__:app1",
+      "target": "src/app1/controller.py::UserController"
+    },
+    {
+      "id": "__app__:app2->src/app2/controller.py::OrderController",
+      "source": "__app__:app2",
+      "target": "src/app2/controller.py::OrderController"
+    }
+  ]
+}

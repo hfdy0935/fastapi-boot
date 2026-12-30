@@ -1,0 +1,97 @@
+{
+  "nodes": {
+    "__app__:root": {
+      "file": "app.py",
+      "line": 19,
+      "label": "root",
+      "mounts": [
+        "__app__:app1",
+        "__app__:app2"
+      ]
+    },
+    "__app__:app1": {
+      "file": "app1/app.py",
+      "line": 15
+    },
+    "__app__:app2": {
+      "file": "app2/app.py",
+      "line": 14
+    },
+    "app1/src/common_dependency/controller.py::ItemController": {
+      "file": "app1/src/common_dependency/controller.py",
+      "line": 8
+    },
+    "app1/src/di/controller.py::DIController": {
+      "file": "app1/src/di/controller.py",
+      "line": 9
+    },
+    "app1/src/mcp/controller.py::MCPController": {
+      "file": "app1/src/mcp/controller.py",
+      "line": 7
+    },
+    "app1/src/middleware/controller.py::MiddlewareController": {
+      "file": "app1/src/middleware/controller.py",
+      "line": 20
+    },
+    "app1/src/routing/cbv.py::EndpointController": {
+      "file": "app1/src/routing/cbv.py",
+      "line": 16
+    },
+    "app1/src/routing/websocket.py::WebSocketController": {
+      "file": "app1/src/routing/websocket.py",
+      "line": 6
+    },
+    "app1/src/subapp/controller.py::SubAppController": {
+      "file": "app1/src/subapp/controller.py",
+      "line": 6
+    },
+    "app1/src/tortoise/controller.py::UserController": {
+      "file": "app1/src/tortoise/controller.py",
+      "line": 10
+    },
+    "app2/src/demo/controller.py::SubAppController": {
+      "file": "app2/src/demo/controller.py",
+      "line": 6
+    },
+    "app1/src/common_dependency/service.py::ItemService": {
+      "file": "app1/src/common_dependency/service.py",
+      "line": 5
+    },
+    "app1/src/tortoise/service.py::UserService": {
+      "file": "app1/src/tortoise/service.py",
+      "line": 12
+    },
+    "app1/src/tortoise/dao.py::UserDao": {
+      "file": "app1/src/tortoise/dao.py",
+      "line": 31
+    },
+    "app1/src/di/service.py::ChineseGreeter": {
+      "file": "app1/src/di/service.py",
+      "line": 52
+    },
+    "app1/src/di/service.py::EnglishGreeter": {
+      "file": "app1/src/di/service.py",
+      "line": 43
+    },
+    "app1/src/di/service.py::hello_greeting": {
+      "file": "app1/src/di/service.py",
+      "line": 24
+    },
+    "app1/src/di/service.py::chinese_greeting": {
+      "file": "app1/src/di/service.py",
+      "line": 29
+    },
+    "app1/src/di/service.py::default_greeting_config": {
+      "file": "app1/src/di/service.py",
+      "line": 13
+    },
+    "app1/src/di/service.py::GreetingPack": {
+      "file": "app1/src/di/service.py",
+      "line": 62
+    },
+    "app1/src/di/service.py::greeting_list": {
+      "file": "app1/src/di/service.py",
+      "line": 35
+    }
+  }
+}
