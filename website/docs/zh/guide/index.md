@@ -1,6 +1,6 @@
 # 快速开始
 
-FastAPI Boot 是一个**声明式的 FastAPI 装配层**：用装饰器描述路由、依赖、中间件与 MCP 工具，最后由 `provide_app` 统一挂载。它不替换 FastAPI——返回的仍是标准 `FastAPI` 实例，原生能力（`mount`、`add_middleware`、异常处理器、lifespan、OpenAPI）全部可用。
+FastAPI Boot 是 FastAPI 的声明式装配层：用装饰器描述路由、依赖、中间件与 MCP 工具，再由 `provide_app` 统一挂载，返回的仍是标准 `FastAPI` 实例。
 
 ## 环境要求
 
@@ -31,41 +31,47 @@ pip install "fastapi-boot[mcp]"
 pip install "fastapi-boot[db]"
 ```
 
-## 最小示例（与原生 FastAPI 混用）
+## 最小示例
 
-fastapi-boot 不是独立框架，也不要求把所有路由都改成 `@Controller`。新建 `main.py`，先用 `provide_app` 创建标准 `FastAPI` 实例并挂载 fastapi-boot 视图，再继续添加原生路由与 `APIRouter`：
+新建 `main.py`，与原生 FastAPI 路由混用：
 
 ```python
 import uvicorn
 from fastapi import APIRouter
-from fastapi_boot.core import Controller, Get, provide_app
+from fastapi_boot import Controller, Get, provide_app
 
 
-# 1. fastapi-boot Controller
+# 顶层 @Get，对应原生 @app.get
+@Get('/boot/hello', tags=['FastAPI Boot'])
+def boot_hello():
+    return {'from': 'fastapi-boot'}
+
+
+# fastapi-boot Controller，对应原生 APIRouter
 @Controller('/boot', tags=['FastAPI Boot'])
 class BootController:
-    @Get('/hello')
-    def hello(self):
+    @Get('/ping')
+    def ping(self):
         return {'from': 'fastapi-boot'}
 
 
-# 2. 先用 provide_app 创建 FastAPI 实例并挂载 fastapi-boot 视图
-app = provide_app(controllers=[BootController])
+# 先用 provide_app 创建 FastAPI 实例并挂载 fastapi-boot 视图
+app, _ = provide_app(controllers=[boot_hello, BootController])
 
 
-# 3. 再添加原生 FastAPI 路由（路径保持一致，仅前缀不同）
+# 原生 @app.get，与顶层 @Get 对应
 @app.get('/native/hello', tags=['FastAPI'])
-def native_route():
+def native_hello():
     return {'from': 'fastapi'}
 
 
-# 4. 原生 APIRouter 照常 include
-router = APIRouter(prefix='/native-router', tags=['FastAPI'])
+# 原生 APIRouter，与 @Controller 对应
+router = APIRouter(prefix='/native', tags=['FastAPI'])
 
 
-@router.get('/hello')
-def router_hello():
-    return 'pong'
+@router.get('/ping')
+def router_ping():
+    return {'from': 'fastapi'}
 
 
 app.include_router(router)
@@ -75,54 +81,21 @@ if __name__ == '__main__':
     uvicorn.run('main:app', reload=True)
 ```
 
-最终接口：`GET /boot/hello`、`GET /native/hello`、`GET /native-router/hello`，路径保持一致，仅前缀不同。
+两组接口方法、后缀相同，仅前缀不同；返回 JSON 的 `from` 字段区分框架：
 
-Swagger UI 中通过 `tags` 将两个框架的接口分组展示：
+| 对应关系                            | FastAPI Boot    | FastAPI           |
+| ----------------------------------- | --------------- | ----------------- |
+| 顶层函数：`@Get` ↔ `@app.get`       | `GET /boot/hello` | `GET /native/hello` |
+| 路由组：`@Controller` ↔ `APIRouter` | `GET /boot/ping`  | `GET /native/ping`  |
 
-![Swagger UI 中按 tags 分组展示 FastAPI 与 FastAPI Boot 接口](/swagger-mixed.png)
+Swagger UI 中按 `tags` 分组展示：
 
-启动后访问 `http://127.0.0.1:8000/docs` 查看自动生成的接口文档。
+![Swagger UI 中按 tags 分组展示 FastAPI 与 FastAPI Boot 接口](/swagger-quickstart.png)
 
-说明：
+启动后访问 `http://127.0.0.1:8000/docs` 查看接口文档。
 
-- 原生 `@app.get`、`APIRouter`、`include_router`、`mount`、lifespan、异常处理器、CORS、`add_middleware` 等 FastAPI 能力全部保留，且不需要放进 `controllers`。
-- fastapi-boot 声明的 `@Get` / `@Controller` 等视图需要放进 `provide_app(controllers=[...])` 才会挂载；`use_dep`、按层中间件、`@MCPTool()` 也只作用于这些 fastapi-boot 视图。
-- 示例先 `provide_app()` 创建 app 再追加原生路由；也可以先创建并配置 `FastAPI` 实例，再 `provide_app(app=app, controllers=[...])` 追加挂载。
-- 原生路由继续使用 FastAPI 原生 `Depends`、中间件与依赖解析；fastapi-boot 不会接管或改写它们。
-
-## 核心心智模型：先收集，后挂载
-
-看过示例，再看它背后的机制。记住一条主线即可：**装饰器只记录声明，`provide_app` 才真正生效**。
-
-```text
-写代码（import 模块）                启动应用（provide_app）
-──────────────────────              ──────────────────────
-@Get / @Controller                 统一挂载：路由、依赖、
-@use_dep / 中间件 / @MCPTool   中间件、MCP 工具
-        │                                    │
-        └──────── 记录（不碰 FastAPI）──────► 标准 FastAPI 实例
-```
-
-所以：
-
-1. 装饰器不会立刻注册路由，只是把配置记录下来；
-2. 调用 `provide_app(controllers=[...])` 时才统一挂载；
-3. **用到的视图必须放进 `controllers` 列表**，否则不会生效。
-
-这种设计让 Controller 可以分散在任意模块里，最后统一装配，类似 Spring/NestJS 的思路。
-
-### 一个请求经过了什么
-
-```text
-HTTP 请求
-  → 路由匹配
-  → 全局 / 层中间件（洋葱模型）
-  → FastAPI 依赖解析（use_dep 在此执行）
-  → Controller 方法
-  → 响应序列化（完全走 FastAPI）
-```
-
-`provide_app` 的 `app`、`controllers`、`mcp` 可选参数、实现原理与边界见 [provide_app](/api/application/provide-app)。
+- fastapi-boot 视图（`@Controller`、顶层 `@Get` 等）需要放进 `provide_app(controllers=[...])` 才会挂载，原生 FastAPI 路由不需要。
+- 传入已有 `FastAPI` 实例时使用 `provide_app(app=app, controllers=[...])`，详见 [provide_app](/api/application/provide-app)。
 
 ## 通过 CLI 初始化
 

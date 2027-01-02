@@ -1,4 +1,4 @@
-from fastapi_boot.core import Injectable
+from fastapi_boot import Injectable
 from fastapi_boot.tortoise_utils import Delete, Insert, Select, Update
 from src.model import User
 from src.schema import UserDTO, UserVO

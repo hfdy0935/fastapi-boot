@@ -21,7 +21,7 @@
 装饰一个类，把它的**实例**注册进容器：
 
 ```python
-from fastapi_boot.core import Injectable
+from fastapi_boot import Injectable
 
 
 @Injectable
@@ -42,7 +42,7 @@ class V2UserService: ...
 装饰一个工厂函数，把**返回值**注册进容器。返回值必须有类型注解：
 
 ```python
-from fastapi_boot.core import Bean
+from fastapi_boot import Bean
 
 
 class User:
@@ -70,7 +70,7 @@ def create_admin() -> User:
 
 ```python
 from typing import Annotated
-from fastapi_boot.core import Bean, Controller, Get, Injectable
+from fastapi_boot import Bean, Controller, Get, Injectable
 
 
 class User:
@@ -112,7 +112,7 @@ class UserController:
 
 ```python
 from typing import Annotated
-from fastapi_boot.core import Bean, Injectable
+from fastapi_boot import Bean, Injectable
 
 
 class User:
@@ -142,7 +142,7 @@ class UserService:
 
 ```python
 from typing import Annotated
-from fastapi_boot.core import Bean, Injectable
+from fastapi_boot import Bean, Injectable
 
 
 class Book:
@@ -170,7 +170,7 @@ class Library:
 不经过装饰器，随时向容器要实例：
 
 ```python
-from fastapi_boot.core import inject
+from fastapi_boot import inject
 
 service = inject(UserService)
 admin = inject(User, 'admin')

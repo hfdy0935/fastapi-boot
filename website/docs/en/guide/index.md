@@ -1,6 +1,6 @@
 # Getting Started
 
-FastAPI Boot is a **declarative assembly layer for FastAPI**: describe routes, dependencies, middleware and MCP tools with decorators, then let `provide_app` mount everything. It does not replace FastAPI — what you get back is a standard `FastAPI` instance, so native capabilities (`mount`, `add_middleware`, exception handlers, lifespan, OpenAPI) all keep working.
+FastAPI Boot is a declarative assembly layer for FastAPI: describe routes, dependencies, middleware and MCP tools with decorators, then let `provide_app` mount everything. You still get a standard `FastAPI` instance.
 
 ## Requirements
 
@@ -31,41 +31,47 @@ pip install "fastapi-boot[mcp]"
 pip install "fastapi-boot[db]"
 ```
 
-## Minimal example (mixing with native FastAPI)
+## Minimal example
 
-fastapi-boot is not a separate framework, and you do not have to convert every route to a `@Controller`. Create `main.py`, use `provide_app` to create a standard `FastAPI` instance and mount fastapi-boot views, then keep adding native routes and `APIRouter`:
+Create `main.py` and mix fastapi-boot with native FastAPI routes:
 
 ```python
 import uvicorn
 from fastapi import APIRouter
-from fastapi_boot.core import Controller, Get, provide_app
+from fastapi_boot import Controller, Get, provide_app
 
 
-# 1. fastapi-boot Controller
+# Top-level @Get, corresponding to native @app.get
+@Get('/boot/hello', tags=['FastAPI Boot'])
+def boot_hello():
+    return {'from': 'fastapi-boot'}
+
+
+# fastapi-boot Controller, corresponding to native APIRouter
 @Controller('/boot', tags=['FastAPI Boot'])
 class BootController:
-    @Get('/hello')
-    def hello(self):
+    @Get('/ping')
+    def ping(self):
         return {'from': 'fastapi-boot'}
 
 
-# 2. Use provide_app to create the FastAPI instance and mount fastapi-boot views
-app = provide_app(controllers=[BootController])
+# Use provide_app to create the FastAPI instance and mount fastapi-boot views
+app, _ = provide_app(controllers=[boot_hello, BootController])
 
 
-# 3. Add native FastAPI routes afterwards (same path, different prefix)
+# Native @app.get, corresponding to top-level @Get
 @app.get('/native/hello', tags=['FastAPI'])
-def native_route():
+def native_hello():
     return {'from': 'fastapi'}
 
 
-# 4. Native APIRouter still works as usual
-router = APIRouter(prefix='/native-router', tags=['FastAPI'])
+# Native APIRouter, corresponding to @Controller
+router = APIRouter(prefix='/native', tags=['FastAPI'])
 
 
-@router.get('/hello')
-def router_hello():
-    return 'pong'
+@router.get('/ping')
+def router_ping():
+    return {'from': 'fastapi'}
 
 
 app.include_router(router)
@@ -75,54 +81,21 @@ if __name__ == '__main__':
     uvicorn.run('main:app', reload=True)
 ```
 
-Resulting endpoints: `GET /boot/hello`, `GET /native/hello`, `GET /native-router/hello` — same path, different prefix.
+Both groups have matching methods and suffixes; only the prefixes differ, and the `from` field in the JSON response identifies the framework:
 
-Swagger UI groups endpoints from both frameworks by `tags`:
+| Pair                                     | FastAPI Boot      | FastAPI             |
+| ---------------------------------------- | ----------------- | ------------------- |
+| Top-level function: `@Get` ↔ `@app.get`  | `GET /boot/hello` | `GET /native/hello` |
+| Route group: `@Controller` ↔ `APIRouter` | `GET /boot/ping`  | `GET /native/ping`  |
 
-![Swagger UI grouping FastAPI and FastAPI Boot endpoints by tags](/swagger-mixed.png)
+Swagger UI groups them by `tags`:
 
-Open `http://127.0.0.1:8000/docs` for the auto-generated docs.
+![Swagger UI grouping FastAPI and FastAPI Boot endpoints by tags](/swagger-quickstart.png)
 
-Notes:
+Open `http://127.0.0.1:8000/docs` for the API docs.
 
-- Native `@app.get`, `APIRouter`, `include_router`, `mount`, lifespan, exception handlers, CORS and `add_middleware` all keep working and do not need to be listed in `controllers`.
-- fastapi-boot views declared with `@Get` / `@Controller` etc. must be passed to `provide_app(controllers=[...])`; `use_dep`, layer middleware and `@MCPTool()` only apply to those fastapi-boot views.
-- The example creates the app with `provide_app()` first and adds native routes afterwards; you can also configure an existing `FastAPI` instance first and then call `provide_app(app=app, controllers=[...])`.
-- Native routes keep using native FastAPI `Depends`, middleware and dependency resolution; fastapi-boot does not take them over.
-
-## Core mental model: collect first, mount later
-
-Now that you've seen the example, here is the mechanism behind it. One thread to the whole library: **decorators only record declarations; `provide_app` performs the actual mounting.**
-
-```text
-Writing code (import time)            Starting the app (provide_app)
-──────────────────────────            ──────────────────────────────
-@Get / @Controller                    Mount routes, dependencies,
-@use_dep / middleware / @MCPTool   middleware and MCP tools
-        │                                    │
-        └──── records (never touches FastAPI) ──► standard FastAPI instance
-```
-
-Therefore:
-
-1. Decorators do not register routes immediately; they only record configuration.
-2. `provide_app(controllers=[...])` mounts everything in one pass.
-3. **Every view you use must be listed in `controllers`**, otherwise it stays inactive.
-
-This lets Controllers live in arbitrary modules and be assembled centrally, similar to the Spring/NestJS scan-and-assemble idea.
-
-### What happens to one request
-
-```text
-HTTP request
-  → route matching
-  → global / layer middleware (onion model)
-  → FastAPI dependency resolution (use_dep runs here)
-  → Controller method
-  → response serialization (native FastAPI)
-```
-
-For the optional `app`, `controllers` and `mcp` parameters of `provide_app`, plus its implementation principle and boundaries, see [provide_app](/en/api/application/provide-app).
+- fastapi-boot views (`@Controller`, top-level `@Get`, etc.) must be passed to `provide_app(controllers=[...])` to be mounted; native FastAPI routes do not.
+- To reuse an existing `FastAPI` instance, call `provide_app(app=app, controllers=[...])`; see [provide_app](/en/api/application/provide-app).
 
 ## Scaffolding with the CLI
 

@@ -1,4 +1,6 @@
 import { HoverHint } from '../common/HoverHint';
+import { JsonHoverCard } from '../common/JsonHoverCard';
+import { highlightJsonLines } from '../exampleBrowser/jsonSyntax';
 import type { DebugLabels } from './labels';
 import { ParamFields } from './ParamFields';
 import type { FormState, Operation } from './types';
@@ -70,9 +72,7 @@ export function OperationItem({
                 </HoverHint>
               )}
               {isMcpTool && (
-                <HoverHint content={labels.mcpToolHint}>
-                  <span className="ed-mcp-tag">{labels.mcpTag}</span>
-                </HoverHint>
+                <span className="ed-mcp-tag">{labels.mcpTag}</span>
               )}
             </span>
           )}
@@ -135,7 +135,40 @@ export function OperationItem({
 
             {op.requestBody && (
               <div className="ed-group">
-                <div className="ed-group-title">{labels.body}</div>
+                <div className="ed-group-title ed-body-type-head">
+                  <span>{labels.body}</span>
+                  {op.bodySchema && (
+                    <JsonHoverCard
+                      content="JSON 类型定义"
+                      panel={
+                        <code>
+                          {highlightJsonLines(op.bodySchema).map(
+                            (nodes, i) => (
+                              <span
+                                key={i}
+                                className="ed-mcp-schema-line"
+                              >
+                                {nodes.length > 0 ? nodes : '\u200b'}
+                              </span>
+                            ),
+                          )}
+                        </code>
+                      }
+                      panelClassName="ed-mcp-obj-card"
+                    >
+                      <span
+                        className="ed-field-type ed-mcp-obj-type"
+                        tabIndex={0}
+                        role="button"
+                        aria-label="JSON 类型定义"
+                      >
+                        <span className="ed-mcp-obj-q" aria-hidden="true">
+                          ?
+                        </span>
+                      </span>
+                    </JsonHoverCard>
+                  )}
+                </div>
                 <textarea
                   className="ed-textarea"
                   spellCheck={false}

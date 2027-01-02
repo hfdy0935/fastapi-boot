@@ -28,7 +28,7 @@ use_http_middleware(
 from collections.abc import Callable
 
 from fastapi import Request
-from fastapi_boot.core import (
+from fastapi_boot import (
     Controller, Get, provide_app, use_http_middleware,
 )
 
@@ -57,7 +57,7 @@ class MiddlewareController:
         return 'ok'
 
 
-app = provide_app(controllers=[MiddlewareController])
+app, _ = provide_app(controllers=[MiddlewareController])
 ```
 
 请求一次 `GET /middleware`，控制台依次输出：
@@ -95,12 +95,6 @@ response
 
 因此请求前的逻辑（鉴权、记录开始时间）放在 `await` 之前，响应后的逻辑（写日志、统一包装）放在 `await` 之后。
 
-## 实现原理
-
-- `use_http_middleware` 返回携带中间件记录的占位对象，只能作为类属性声明；框架解析类视图时收集**本层**的记录，同时记录本层直接定义接口的 `(最终路径, 请求方法)`。
-- `provide_app` 时按层把记录挂载到 app 上：每个含中间件的层注册一个 `app.middleware('http')` 包装器；请求到来时去掉 `root_path`，用 `(路径, 方法)` 精确匹配，未命中则直接放行。
-- 命中后按传入顺序逐层包裹 `call_next`，因此后传入的中间件位于外层，形成洋葱模型。
-
 ## 与原生中间件的区别
 
 |              | 原生中间件                                | `use_http_middleware`                          |
@@ -113,9 +107,9 @@ response
 
 ```python
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi_boot.core import provide_app
+from fastapi_boot import provide_app
 
-app = provide_app(controllers=[MiddlewareController])
+app, _ = provide_app(controllers=[MiddlewareController])
 app.add_middleware(CORSMiddleware, allow_origins=['*'])
 ```
 
@@ -125,20 +119,15 @@ app.add_middleware(CORSMiddleware, allow_origins=['*'])
 
 ## 匹配规则
 
-层 HTTP 中间件按**最终路径 + 请求方法**精确匹配，且不区分路由属于哪个 Controller。有三个注意点：
+层 HTTP 中间件按**最终路径 + 请求方法**精确匹配，且不区分路由属于哪个 Controller。有两个注意点：
 
-1. **带路径参数的路由当前不生效（已知限制）**。例如路由 `/user/{name}`，实际请求 `/user/abc` 时匹配不上，中间件被静默跳过（路由本身正常）；静态路径（如 `/user/all`）正常。
-
-   规避：参数化路由改用 FastAPI 原生的 `dependencies=[Depends(...)]`，或在 app 上注册全局中间件并自行判断路径。
-
-2. **重复的 `url + method` 会双重生效**。两个块拼出相同路径时，双方中间件都会执行。请保证同一路径方法只声明一处。
-
-3. **子应用按内部路径匹配**。`app.mount` 挂载的子应用会去掉挂载前缀再匹配，静态路径不受影响；动态路径的限制同样适用。
+1. **重复的 `url + method` 会双重生效**。两个块拼出相同路径时，双方中间件都会执行。请保证同一路径方法只声明一处。
+2. **子应用按内部路径匹配**。`app.mount` 挂载的子应用会去掉挂载前缀再匹配。
 
 > 查询字符串不参与匹配。WebSocket 中间件按连接生效，参数化 WS 路由也正常，见 [use_ws_middleware](/api/middleware/ws#注意)。
 
 ## 注意
 
 - 仅作用于本层声明过的接口，按最终路径与方法匹配后包裹；全局中间件请直接用 `app.add_middleware`。
-- 动态路径（`{param}`）模板与实际路径不相等时不命中；重复 `url + method` 会叠加。详见上文[匹配规则](#匹配规则)。
+- 重复 `url + method` 会叠加。详见上文[匹配规则](#匹配规则)。
 - WebSocket 中间件使用 `use_ws_middleware`，只包裹发送方向，见 [use_ws_middleware](/api/middleware/ws)。

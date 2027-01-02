@@ -5,7 +5,7 @@ from fastapi import Request, Response
 from httpx import ASGITransport, AsyncClient
 import pytest
 
-from fastapi_boot.core import (
+from fastapi_boot import (
     Controller,
     Get,
     Prefix,
@@ -16,6 +16,8 @@ from fastapi_boot.core import (
 
 @pytest.mark.asyncio
 async def test_http_middleware_order_scope_and_native_isolation():
+    """HTTP 中间件的洋葱顺序、Prefix 作用域隔离、原生路由不受影响。
+    fixture 只统计计数，看不到 before/after 的执行顺序。"""
     events: list[str] = []
 
     def make_middleware(name: str):
@@ -62,7 +64,7 @@ async def test_http_middleware_order_scope_and_native_isolation():
                 events.append('inner-endpoint')
                 return {'scope': 'inner'}
 
-    app = provide_app(controllers=[MiddlewareController, ScopeController])
+    app, _ = provide_app(controllers=[MiddlewareController, ScopeController])
 
     @app.get('/unit-native-mw')
     def native_route():

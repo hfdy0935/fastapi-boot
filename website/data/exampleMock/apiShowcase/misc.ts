@@ -9,11 +9,7 @@ export const app1MiscHandlers: Record<string, MockHandler> = {
     return baseResp({ q: q.value });
   },
 
-  'app1 get /mcp1/get': ({ params }) => {
-    const name = requireQueryString(params, 'name');
-    if (!name.ok) return name.response;
-    return baseResp({ name: name.value });
-  },
+  'app1 get /fbv': () => baseResp('fbv_get'),
 
   'app1 get /cbv': () => baseResp('cbv_get'),
 
@@ -32,11 +28,12 @@ export const app1MiscHandlers: Record<string, MockHandler> = {
   'app1 post /cbv/prefix1/prefix2/prefix3/prefix4/prefix5/prefix6/prefix7': () =>
     baseResp('cbv_prefix_post'),
 
-  'app1 put /fbv': () => baseResp('fbv_put'),
-
   'app1 get /middleware/local': () => baseResp('ok'),
 
   'app1 get /middleware/scoped/local': () => baseResp('scoped ok'),
+
+  'app1 get /middleware/no-mw/item/{item_id}': ({ params }) =>
+    baseResp(params.item_id ?? ''),
 
   'app1 get /hello': () => baseResp('world from subapp1'),
 };

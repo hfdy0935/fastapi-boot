@@ -1,4 +1,4 @@
-from fastapi_boot.core import Controller, Get, Post
+from fastapi_boot import Controller, Get, Post
 from src.schema import UserDTO, UserVO
 from src.service import UserService
 

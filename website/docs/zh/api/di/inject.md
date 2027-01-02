@@ -24,7 +24,7 @@ inject(tp: type[T], name: str | None = None) -> T
 ### 按类型获取
 
 ```python
-from fastapi_boot.core import inject
+from fastapi_boot import inject
 
 service = inject(UserService)
 ```
@@ -40,7 +40,7 @@ admin = inject(User, 'admin')
 `inject` 不依赖请求上下文，可在普通函数、脚本、测试中直接调用：
 
 ```python
-from fastapi_boot.core import inject
+from fastapi_boot import inject
 
 
 def build_report():
@@ -49,10 +49,6 @@ def build_report():
 ```
 
 类型或名字未注册时抛出 `InjectFailException`。
-
-## 实现原理
-
-容器本质是一个进程级 `{key: instance}` 注册表：按类型注册时 key 为类型，按名字注册时 key 为「类型 + 名字」。`Injectable` / `Bean` 在导入期把实例写入注册表，`inject` 只是按同样的 key 查表并返回；查不到直接抛出 `InjectFailException`，不会延迟创建或自动装配。
 
 ## 注意
 

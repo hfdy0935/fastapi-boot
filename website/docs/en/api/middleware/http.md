@@ -28,7 +28,7 @@ Print one line before and after `await call_next(request)` to observe the execut
 from collections.abc import Callable
 
 from fastapi import Request
-from fastapi_boot.core import (
+from fastapi_boot import (
     Controller, Get, provide_app, use_http_middleware,
 )
 
@@ -57,7 +57,7 @@ class MiddlewareController:
         return 'ok'
 
 
-app = provide_app(controllers=[MiddlewareController])
+app, _ = provide_app(controllers=[MiddlewareController])
 ```
 
 After one `GET /middleware` request, the console prints:
@@ -95,12 +95,6 @@ response
 
 Keep pre-request work (auth, start-time logging) before `await`, and post-response work (logging, response wrapping) after it.
 
-## How it works
-
-- `use_http_middleware` returns a placeholder carrying a middleware record and is only used as a class attribute; while parsing the class view the framework collects **this layer's** records and records the `(final path, request method)` of endpoints defined directly on this layer.
-- In `provide_app`, records are mounted on the app per layer: each layer with middleware registers one `app.middleware('http')` wrapper. On each request the wrapper strips `root_path`, matches `(path, method)` exactly, and passes through when nothing matches.
-- On a match, `call_next` is wrapped layer by layer in argument order, so later arguments sit on the outside and form the onion model.
-
 ## Relation to native middleware
 
 |                  | Native middleware                             | `use_http_middleware`                          |
@@ -113,9 +107,9 @@ Global concerns (CORS, GZip, general access logs) go directly on the app returne
 
 ```python
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi_boot.core import provide_app
+from fastapi_boot import provide_app
 
-app = provide_app(controllers=[MiddlewareController])
+app, _ = provide_app(controllers=[MiddlewareController])
 app.add_middleware(CORSMiddleware, allow_origins=['*'])
 ```
 
@@ -125,20 +119,15 @@ Middleware applies only to endpoints **defined directly on the declaring class**
 
 ## Matching rules
 
-Layer HTTP middleware matches by **final path + request method** exactly, regardless of which Controller owns the route. Three details:
+Layer HTTP middleware matches by **final path + request method** exactly, regardless of which Controller owns the route. Two details:
 
-1. **Routes with path parameters currently do not match (known limitation).** For a route like `/user/{name}`, a request to `/user/abc` does not match, and the middleware is silently skipped (the route itself works normally); static paths (e.g. `/user/all`) work.
-
-   Workaround: use native `dependencies=[Depends(...)]` for parameterized routes, or register global middleware on the app and decide by path yourself.
-
-2. **Duplicate `url + method` stacks both sides.** When two blocks resolve to the same path, both middleware sets execute. Keep each path + method declared in only one place.
-
-3. **Sub-applications match on internal paths.** For sub-apps mounted via `app.mount`, the mount prefix is stripped before matching, so static paths are unaffected; the dynamic-path limitation applies equally.
+1. **Duplicate `url + method` stacks both sides.** When two blocks resolve to the same path, both middleware sets execute. Keep each path + method declared in only one place.
+2. **Sub-applications match on internal paths.** For sub-apps mounted via `app.mount`, the mount prefix is stripped before matching.
 
 > Query strings are not part of matching. WebSocket middleware works per connection, and parameterized WS routes work fine — see [use_ws_middleware](/en/api/middleware/ws#notes).
 
 ## Notes
 
 - Applies only to endpoints declared on this layer, matched by final path and method; for global middleware use `app.add_middleware` directly.
-- Dynamic paths (`{param}`) do not match; duplicate `url + method` stacks middleware. See [matching rules](#matching-rules) above.
+- Duplicate `url + method` stacks middleware. See [matching rules](#matching-rules) above.
 - WebSocket middleware uses `use_ws_middleware` and wraps only the send direction; see [use_ws_middleware](/en/api/middleware/ws).

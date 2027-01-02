@@ -44,7 +44,7 @@ async def insert_user(name: str, age: int) -> int:
 ### 3. DAO 类方法装饰器
 
 ```python
-from fastapi_boot.core import Injectable
+from fastapi_boot import Injectable
 
 @Injectable
 class UserDao:
@@ -54,12 +54,7 @@ class UserDao:
         ...
 ```
 
-## 实现原理
-
-- `Insert` 是 `Sql` 的子类，复用 `Sql` 的 SQL 解析、占位符填充与参数化绑定流程。
-- 装饰器包装与 `execute(**kwds)` 都只取 `Sql` 返回元组中的第一项（影响行数），丢弃结果行；函数返回注解不参与结果转换。
-- 异常行为同 [Sql](./sql#实现原理)：连接未初始化、占位符表达式求值失败或数据库执行异常都会向上抛出。
-
 ## 注意
 
 - 业务值通过 `execute(**kwds)` 参数化绑定；表名等结构占位符才使用 `.fill`，且 `.fill()` 必须在首次装饰/执行前调用（见 [Sql](./sql#参数绑定与安全)）。
+- 异常行为同 [Sql](./sql)。

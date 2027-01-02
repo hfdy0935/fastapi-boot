@@ -11,11 +11,13 @@ import {
   type OrderMockState,
 } from '../exampleMock/orderSystem';
 import type { EndpointLocation, ExampleProjectConfig } from './types';
+import { orderSystemSnippets } from './sources';
 
 export const orderSystemProject: ExampleProjectConfig = {
   id: 'order-system',
   srcDir: 'example_projects/order_system',
-  files: orderData.files as { path: string; content: string }[],
+  files: orderData.files as { path: string }[],
+  snippets: orderSystemSnippets,
   endpointMap: orderEndpointMap as Record<
     string,
     Record<string, EndpointLocation>

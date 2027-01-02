@@ -11,7 +11,7 @@
 [![test](https://github.com/hfdy0935/fastapi-boot/actions/workflows/test.yml/badge.svg)](https://github.com/hfdy0935/fastapi-boot/actions/workflows/test.yml)
 [![build&publish](https://github.com/hfdy0935/fastapi-boot/actions/workflows/build_publish.yml/badge.svg)](https://github.com/hfdy0935/fastapi-boot/actions/workflows/build_publish.yml)
 [![coverage](https://img.shields.io/codecov/c/github/hfdy0935/fastapi-boot)](https://codecov.io/gh/hfdy0935/fastapi-boot)
-[![pypi](https://img.shields.io/badge/pypi-v0.0.55-blue)](https://pypi.org/project/fastapi-boot/)
+[![pypi](https://img.shields.io/badge/pypi-v0.0.56-blue)](https://pypi.org/project/fastapi-boot/)
 [![support-version](https://img.shields.io/badge/python-3.11%2B-orange)]()
 
 </div>
@@ -70,71 +70,63 @@ fastapi-boot --host=localhost --port=8000 --reload --name=Demo
 
 ### 主要功能示例
 
-fastapi-boot 不替换 FastAPI，先用 `provide_app` 创建应用并挂载 Controller，再继续添加原生路由和 `APIRouter`：
+fastapi-boot 与原生 FastAPI 路由可以混用：
 
 ```py
 import uvicorn
 from fastapi import APIRouter
-from fastapi_boot.core import (
-    Controller,
-    Get,
-    Injectable,
-    Post,
-    provide_app,
-)
-from fastapi_boot.mcp_utils import MCPTool
+from fastapi_boot import Controller, Get, provide_app
 
 
-def get_user_data(user_id: int) -> dict:
-    return {'id': user_id, 'name': 'fastapi-boot'}
+# 顶层 @Get，对应原生 @app.get
+@Get('/boot/hello', tags=['FastAPI Boot'])
+def boot_hello():
+    return {'from': 'fastapi-boot'}
 
 
-@Injectable
-class UserService:
-    def get(self, user_id: int) -> dict:
-        return get_user_data(user_id)
-
-
-@Controller('/user', tags=['FastAPI Boot'])
-class UserController:
-    service: UserService
-
-    @MCPTool(description='获取用户信息')
-    @Get('/{user_id}')
-    async def get_user(self, user_id: int):
-        return self.service.get(user_id)
-
-    @Post('/me')
-    async def me(self):
-        return {'current_user': self.service.get(0)}
+# fastapi-boot Controller，对应原生 APIRouter
+@Controller('/boot', tags=['FastAPI Boot'])
+class BootController:
+    @Get('/ping')
+    def ping(self):
+        return {'from': 'fastapi-boot'}
 
 
 # 先用 provide_app 创建 FastAPI 实例并挂载 fastapi-boot 视图
-app = provide_app(controllers=[UserController])
+# 返回 (app, mcp)，mcp 为 FastMCP 实例（没有 MCP 工具时为 None）
+app, _ = provide_app(controllers=[boot_hello, BootController])
 
 
-# 再添加原生 FastAPI 路由：接口与上面保持一致，只有前缀不同
-native_router = APIRouter(prefix='/native', tags=['FastAPI'])
+# 原生 @app.get，与顶层 @Get 对应
+@app.get('/native/hello', tags=['FastAPI'])
+def native_hello():
+    return {'from': 'fastapi'}
 
 
-@native_router.get('/{user_id}')
-async def native_get_user(user_id: int):
-    return get_user_data(user_id)
+# 原生 APIRouter，与 @Controller 对应
+router = APIRouter(prefix='/native', tags=['FastAPI'])
 
 
-@native_router.post('/me')
-async def native_me():
-    return {'current_user': get_user_data(0)}
+@router.get('/ping')
+def router_ping():
+    return {'from': 'fastapi'}
 
 
-app.include_router(native_router)
+app.include_router(router)
 
 
 if __name__ == '__main__':
     uvicorn.run('main:app', reload=True)
 ```
 
-Swagger UI 中通过 `tags` 将两个框架的接口分组展示：
+两组接口一一对应，方法、后缀相同，仅前缀不同；返回 JSON 的 `from` 字段区分框架：
+
+| 对应关系 | FastAPI Boot | FastAPI |
+| --- | --- | --- |
+| 顶层函数：`@Get` ↔ `@app.get` | `GET /boot/hello` | `GET /native/hello` |
+| 路由组：`@Controller` ↔ `APIRouter` | `GET /boot/ping` | `GET /native/ping` |
+
+Swagger UI 中按 `tags` 分组展示：
 
 <p align="center">
   <img src="https://raw.githubusercontent.com/hfdy0935/fastapi-boot/refs/heads/main/assets/swagger-mixed.png" width="720" alt="Swagger UI 中按 tags 分组展示 FastAPI 与 FastAPI Boot 接口">
@@ -142,15 +134,15 @@ Swagger UI 中通过 `tags` 将两个框架的接口分组展示：
 
 ### 与原生 FastAPI 对比
 
-- **路由组织**：fastapi-boot 用 `@Controller` 类集中管理接口（`@Get`/`@Post` 装饰方法）；原生 FastAPI 用 `APIRouter` 挂载独立函数。
-- **依赖注入**：fastapi-boot 通过 `@Injectable` 注册 Service，类属性 `service: UserService` 声明一次所有接口共享；原生 FastAPI 直接调用普通函数（业务复杂后需自行管理实例或用 `Depends` 逐个声明）。
+- **路由组织**：fastapi-boot 用 `@Controller` 类组织接口（`@Get`/`@Post` 装饰方法），也可用顶层 `@Get`/`@Post` 直接装饰函数；原生 FastAPI 用 `@app.get` 或 `APIRouter` 挂载独立函数。
+- **依赖注入**：fastapi-boot 通过 `@Injectable` 注册 Service，类属性声明依赖、所有接口共享；原生 FastAPI 直接调用普通函数（业务复杂后需自行管理实例或用 `Depends` 逐个声明）。
 - **应用组装**：fastapi-boot 由 `provide_app(controllers=[...])` 统一注册控制器；原生 FastAPI 需要手动创建 `FastAPI` 并 `include_router`。
-- **MCP 工具**：fastapi-boot 只需在路由上叠加 `@MCPTool()`；原生 FastAPI 需先通过 `app.mcp()` 创建 MCP 实例，再在路由上叠加 `mcp.tool()` 装饰器。
+- **MCP 工具**：fastapi-boot 只需在路由上叠加 `@MCPTool.endpoint()` 或 `@MCPTool.route()`；原生 FastAPI 需先通过 `app.mcp()` 创建 MCP 实例，再在路由上叠加 `mcp.tool()` 装饰器。
 
 ### Tortoise 工具
 
 ```py
-from fastapi_boot.core import Injectable
+from fastapi_boot import Injectable
 from fastapi_boot.tortoise_utils import Select
 from src.model import User
 from src.schema import UserVO

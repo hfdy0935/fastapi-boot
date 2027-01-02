@@ -6,7 +6,6 @@ export type DebugLabels = {
   reset: string;
   resetDone: string;
   mcpTag: string;
-  mcpToolHint: string;
   pkTag: string;
   pkHint: string;
   authTag: string;
@@ -25,6 +24,15 @@ export type DebugLabels = {
   otherGroup: string;
   endpointCount: (n: number) => string;
   tableCount: (n: number) => string;
+  mcpToolCount: (n: number) => string;
+  mcpToolTitle: string;
+  mcpToolSchema: string;
+  mcpToolExecute: string;
+  mcpToolError: string;
+  mcpToolSuccess: string;
+  mcpToolNoResponse: string;
+  mcpToolParams: string;
+  mcpToolFormat: string;
   emptyTable: string;
 };
 
@@ -35,7 +43,6 @@ export const labels: Record<Lang, DebugLabels> = {
     reset: '重置',
     resetDone: '重置成功',
     mcpTag: 'MCP',
-    mcpToolHint: '已暴露为 MCP 工具',
     pkTag: 'PK',
     pkHint: '主键',
     authTag: 'Auth',
@@ -54,6 +61,15 @@ export const labels: Record<Lang, DebugLabels> = {
     otherGroup: '其他',
     endpointCount: (n: number) => `${n} 个接口`,
     tableCount: (n: number) => `${n} 张表`,
+    mcpToolCount: (n: number) => `${n} 个 MCP tool`,
+    mcpToolTitle: 'MCP 工具',
+    mcpToolSchema: '查看 JSON Schema',
+    mcpToolExecute: '调用工具',
+    mcpToolError: '调用失败',
+    mcpToolSuccess: '调用成功',
+    mcpToolNoResponse: '尚未调用工具',
+    mcpToolParams: '参数',
+    mcpToolFormat: '格式化',
     emptyTable: '暂无数据',
   },
   en: {
@@ -62,7 +78,6 @@ export const labels: Record<Lang, DebugLabels> = {
     reset: 'Reset',
     resetDone: 'Reset successful',
     mcpTag: 'MCP',
-    mcpToolHint: 'Exposed as an MCP tool',
     pkTag: 'PK',
     pkHint: 'Primary key',
     authTag: 'Auth',
@@ -81,6 +96,15 @@ export const labels: Record<Lang, DebugLabels> = {
     otherGroup: 'Other',
     endpointCount: (n: number) => `${n} endpoints`,
     tableCount: (n: number) => `${n} tables`,
+    mcpToolCount: (n: number) => `${n} MCP tools`,
+    mcpToolTitle: 'MCP tool',
+    mcpToolSchema: 'View JSON Schema',
+    mcpToolExecute: 'Call',
+    mcpToolError: 'Call failed',
+    mcpToolSuccess: 'Call succeeded',
+    mcpToolNoResponse: 'No tool call yet',
+    mcpToolParams: 'Parameters',
+    mcpToolFormat: 'Format',
     emptyTable: 'No rows',
   },
 };

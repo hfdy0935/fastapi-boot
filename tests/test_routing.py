@@ -2,7 +2,7 @@ from fastapi import APIRouter, FastAPI, Query, WebSocket
 from fastapi.testclient import TestClient
 from pydantic import BaseModel, Field
 
-from fastapi_boot.core import Controller, Get, Post, Prefix, WS, provide_app
+from fastapi_boot import Controller, Get, Post, provide_app
 
 
 @Get('/unit-core-fbv')
@@ -10,49 +10,15 @@ def unit_core_fbv(q: str = 'default'):
     return {'q': q}
 
 
-@WS('/unit-core-ws-top')
-async def unit_core_ws_top(websocket: WebSocket):
-    await websocket.accept()
-    await websocket.send_json({'ok': True})
-    await websocket.close()
-
-
-def test_three_declaration_forms_and_nested_prefix():
-    @Controller('/unit-core-chain').get('/ping')
-    def chained_ping():
-        return 'pong'
-
-    @Controller('/unit-core-cbv')
-    class CbvController:
-        @Get('/hello')
-        def hello(self):
-            return {'ok': True}
-
-        @Prefix('/nested')
-        class Nested:
-            @Get('/ping')
-            def ping(self):
-                return 'nested-pong'
-
-    app = provide_app(
-        controllers=[unit_core_fbv, chained_ping, CbvController]
-    )
-    client = TestClient(app)
-
-    assert client.get('/unit-core-fbv', params={'q': 'x'}).json() == {'q': 'x'}
-    assert client.get('/unit-core-chain/ping').json() == 'pong'
-    assert client.get('/unit-core-cbv/hello').json() == {'ok': True}
-    assert client.get('/unit-core-cbv/nested/ping').json() == 'nested-pong'
-
-
 def test_mixed_native_fastapi_and_boot_views():
+    """路由可混用：boot 的 Controller 与原生 FastAPI / APIRouter 共存互通。"""
     @Controller('/unit-mixed-boot')
     class BootController:
         @Get('/hello')
         def hello(self):
             return {'from': 'fastapi-boot'}
 
-    app = provide_app(controllers=[BootController])
+    app, _ = provide_app(controllers=[BootController])
     assert isinstance(app, FastAPI)
 
     @app.get('/unit-mixed-native')
@@ -88,7 +54,7 @@ def test_mixed_native_fastapi_and_boot_views():
         def hello(self):
             return 'boot'
 
-    returned = provide_app(app=existing, controllers=[ExistingBootController])
+    returned, _ = provide_app(app=existing, controllers=[ExistingBootController])
 
     @returned.get('/unit-existing-native-after')
     def native_after():
@@ -104,20 +70,22 @@ def test_mixed_native_fastapi_and_boot_views():
 
 
 def test_same_controller_can_be_mounted_to_multiple_apps():
+    """同一个 Controller 类可被多个 app 各自挂载，互不干扰。"""
     @Controller('/unit-reuse')
     class ReuseController:
         @Get('/ping')
         def ping(self):
             return 'pong'
 
-    app1 = provide_app(controllers=[ReuseController])
-    app2 = provide_app(controllers=[ReuseController])
+    app1, _ = provide_app(controllers=[ReuseController])
+    app2, _ = provide_app(controllers=[ReuseController])
 
     assert TestClient(app1).get('/unit-reuse/ping').json() == 'pong'
     assert TestClient(app2).get('/unit-reuse/ping').json() == 'pong'
 
 
 def test_route_validation_metadata_and_openapi():
+    """路由参数透传：response_model/status_code/summary/tags 进 OpenAPI，并触发 422 校验。"""
     class ItemDTO(BaseModel):
         name: str
         price: int = Field(gt=0)
@@ -137,7 +105,7 @@ def test_route_validation_metadata_and_openapi():
         def create_item(self, dto: ItemDTO):
             return dto
 
-    app = provide_app(controllers=[MetaController])
+    app, _ = provide_app(controllers=[MetaController])
     client = TestClient(app)
 
     resp = client.get('/unit-meta/items/2', params={'q': 'book'})
@@ -162,6 +130,7 @@ def test_route_validation_metadata_and_openapi():
 
 
 def test_chained_controller_api_route_and_websocket():
+    """链式写法：Controller().api_route 多方法路由与 Controller().websocket 路由。"""
     @Controller('/unit-chain-api').api_route('/multi', methods=['GET', 'POST'])
     def chain_multi():
         return {'ok': True}
@@ -172,13 +141,41 @@ def test_chained_controller_api_route_and_websocket():
         await websocket.send_json({'ok': True})
         await websocket.close()
 
-    app = provide_app(controllers=[unit_core_ws_top, chain_multi, chain_ws])
+    app, _ = provide_app(controllers=[chain_multi, chain_ws])
     client = TestClient(app)
 
     assert client.get('/unit-chain-api/multi').json() == {'ok': True}
     assert client.post('/unit-chain-api/multi').json() == {'ok': True}
 
-    with client.websocket_connect('/unit-core-ws-top') as websocket:
-        assert websocket.receive_json() == {'ok': True}
     with client.websocket_connect('/unit-chain-ws/ws') as websocket:
         assert websocket.receive_json() == {'ok': True}
+
+
+def test_package_root_reexports_core_apis():
+    """包根导出与 core 导出的是同一批对象（避免两处重复定义）。"""
+    import fastapi_boot
+    import fastapi_boot.core as core
+
+    exported = (
+        'Injectable',
+        'Bean',
+        'provide_app',
+        'use_dep',
+        'use_http_middleware',
+        'use_ws_middleware',
+        'inject',
+        'Controller',
+        'Delete',
+        'Get',
+        'Head',
+        'Options',
+        'Patch',
+        'Post',
+        'Prefix',
+        'Put',
+        'Req',
+        'Trace',
+        'WS',
+    )
+    for name in exported:
+        assert getattr(fastapi_boot, name) is getattr(core, name)

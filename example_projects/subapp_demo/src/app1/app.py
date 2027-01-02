@@ -1,4 +1,4 @@
-from fastapi_boot.core import provide_app
+from fastapi_boot import provide_app
 from .controller import UserController
 
-app = provide_app(controllers=[UserController])
+app, _ = provide_app(controllers=[UserController])

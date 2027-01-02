@@ -1,4 +1,5 @@
 import type { MockState } from '../types';
+import { createItemsState } from './dependency';
 
 /** 示例项目启动时的初始数据：四本 Bean 注入的名著，用户表为空 */
 export function createInitialMockState(): MockState {
@@ -12,5 +13,6 @@ export function createInitialMockState(): MockState {
     nextBookId: 5,
     users: [],
     nextUserId: 1,
+    items: createItemsState(),
   };
 }

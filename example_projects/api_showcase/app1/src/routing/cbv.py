@@ -1,4 +1,4 @@
-from fastapi_boot.core import (
+from fastapi_boot import (
     Controller,
     Get,
     Head,

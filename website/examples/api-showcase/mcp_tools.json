@@ -1,0 +1,229 @@
+{
+  "cbv_endpoint": {
+    "name": "cbv_endpoint",
+    "title": null,
+    "description": "CBV + endpoint 模式：双 Depends 与 Pydantic 模型由服务端解析。",
+    "inputSchema": {
+      "additionalProperties": false,
+      "properties": {
+        "a": {
+          "type": "integer"
+        },
+        "b": {
+          "description": "必传",
+          "type": "string"
+        },
+        "user": {
+          "properties": {
+            "id": {
+              "type": "integer"
+            },
+            "name": {
+              "type": "string"
+            },
+            "age": {
+              "type": "integer"
+            },
+            "friends": {
+              "items": {
+                "type": "integer"
+              },
+              "type": "array"
+            }
+          },
+          "required": [
+            "id",
+            "name",
+            "age",
+            "friends"
+          ],
+          "type": "object",
+          "description": "可选"
+        }
+      },
+      "required": [
+        "a",
+        "b"
+      ],
+      "type": "object"
+    },
+    "tags": [
+      "mcp"
+    ]
+  },
+  "endpoint_request_dep": {
+    "name": "endpoint_request_dep",
+    "title": null,
+    "description": "endpoint 模式 + use_dep(Request)：MCP 调用报错。",
+    "inputSchema": {
+      "additionalProperties": false,
+      "properties": {},
+      "type": "object"
+    },
+    "tags": []
+  },
+  "tool_name": {
+    "name": "tool_name",
+    "title": "tool_title",
+    "description": "tool_description",
+    "inputSchema": {
+      "additionalProperties": false,
+      "properties": {
+        "q": {
+          "type": "integer"
+        }
+      },
+      "required": [
+        "q"
+      ],
+      "type": "object"
+    },
+    "tags": [
+      "tool"
+    ]
+  },
+  "fbv_endpoint": {
+    "name": "fbv_endpoint",
+    "title": null,
+    "description": "链式 FBV + endpoint 模式。",
+    "inputSchema": {
+      "additionalProperties": false,
+      "properties": {
+        "q": {
+          "type": "integer"
+        }
+      },
+      "required": [
+        "q"
+      ],
+      "type": "object"
+    },
+    "tags": []
+  },
+  "get_user": {
+    "name": "get_user",
+    "title": null,
+    "description": "原生 @mcp.tool：同时保留 HTTP 路由。",
+    "inputSchema": {
+      "additionalProperties": false,
+      "properties": {
+        "user_id": {
+          "type": "string"
+        },
+        "position": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "user_id",
+        "position"
+      ],
+      "type": "object"
+    },
+    "tags": []
+  },
+  "route_mode_mcp_route_get": {
+    "name": "route_mode_mcp_route_get",
+    "title": null,
+    "description": "CBV + route 模式：Depends、Request 与 Pydantic 模型由 HTTP 层解析。",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "a": {
+          "type": "integer",
+          "title": "A"
+        },
+        "b": {
+          "type": "string",
+          "title": "B",
+          "description": "必传"
+        },
+        "step": {
+          "type": "integer",
+          "title": "Step",
+          "default": 2
+        },
+        "id": {
+          "type": "integer",
+          "title": "Id"
+        },
+        "name": {
+          "type": "string",
+          "title": "Name"
+        },
+        "age": {
+          "type": "integer",
+          "title": "Age"
+        },
+        "friends": {
+          "items": {
+            "type": "integer"
+          },
+          "type": "array",
+          "title": "Friends"
+        }
+      },
+      "required": [
+        "a",
+        "b"
+      ]
+    },
+    "tags": [
+      "MCP"
+    ]
+  },
+  "route_request_dep_mcp_route_request_dep_get": {
+    "name": "route_request_dep_mcp_route_request_dep_get",
+    "title": null,
+    "description": "route 模式 + use_dep(Request)：MCP 调用正常。",
+    "inputSchema": {
+      "type": "object",
+      "properties": {},
+      "required": []
+    },
+    "tags": [
+      "MCP"
+    ]
+  },
+  "new_tool_name_for_toute_mcp_tool_type": {
+    "name": "new_tool_name_for_toute_mcp_tool_type",
+    "title": "title1",
+    "description": "desc1",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "q": {
+          "type": "integer",
+          "title": "Q"
+        }
+      },
+      "required": [
+        "q"
+      ]
+    },
+    "tags": [
+      "123",
+      "321"
+    ]
+  },
+  "fbv_route_mcp_fbv_route_get": {
+    "name": "fbv_route_mcp_fbv_route_get",
+    "title": null,
+    "description": "链式 FBV + route 模式。",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "q": {
+          "type": "integer",
+          "title": "Q"
+        }
+      },
+      "required": [
+        "q"
+      ]
+    },
+    "tags": [
+      "MCP"
+    ]
+  }
+}

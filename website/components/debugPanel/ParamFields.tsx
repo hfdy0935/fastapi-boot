@@ -3,6 +3,18 @@ import type { FormState, Param } from './types';
 
 const AUTH_PREFIX = 'Bearer ';
 
+// OpenAPI 参数类型（与 MCP 工具参数一样显示在参数名后）
+function paramType(p: Param): string | null {
+  const type = p.schema?.type;
+  if (typeof type === 'string' && type) return type;
+  if (Array.isArray(p.schema?.anyOf) || Array.isArray(p.schema?.oneOf)) {
+    const variants = (p.schema?.anyOf ?? p.schema?.oneOf) as { type?: string }[];
+    const first = variants.find((v) => typeof v?.type === 'string' && v.type !== 'null');
+    if (first?.type) return first.type;
+  }
+  return null;
+}
+
 export function ParamFields({
   title,
   params,
@@ -35,6 +47,9 @@ export function ParamFields({
             <span className="ed-field-name">
               {p.name}
               {p.required && <em>*</em>}
+              {paramType(p) && (
+                <span className="ed-field-type">{paramType(p)}</span>
+              )}
               {isAuthHeader && headerHint && (
                 <HoverHint content={headerHint}>
                   <span className="ed-field-hint" tabIndex={0} role="button">

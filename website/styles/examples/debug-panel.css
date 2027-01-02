@@ -147,16 +147,11 @@
   color: var(--eb-accent);
 }
 
-.ed-app-count {
-  margin: 0 2px 6px;
-  font-size: 10.5px;
-  color: var(--eb-muted);
-}
-
 .ed-body::-webkit-scrollbar-track {
   background: transparent;
 }
 
+/* 接口 / 表格 / MCP tool 三种计数统一字号与颜色 */
 .ed-count {
   font-size: 11px;
   color: var(--eb-faint);
@@ -173,6 +168,7 @@
 
 .ed-op.is-open > .ed-collapse,
 .ed-table-item.is-open > .ed-collapse,
+.ed-mcp-tool.is-open > .ed-collapse,
 .ed-tag-group.is-open > .ed-collapse {
   grid-template-rows: 1fr;
 }
@@ -189,6 +185,7 @@
 
 .ed-op.is-open > .ed-collapse > .ed-collapse-inner,
 .ed-table-item.is-open > .ed-collapse > .ed-collapse-inner,
+.ed-mcp-tool.is-open > .ed-collapse > .ed-collapse-inner,
 .ed-tag-group.is-open > .ed-collapse > .ed-collapse-inner {
   opacity: 1;
   visibility: visible;
@@ -288,7 +285,6 @@
 
 .ed-table-count {
   margin-bottom: 2px;
-  color: var(--eb-muted);
 }
 
 .ed-tag-icon,
@@ -443,3 +439,616 @@
   color: var(--eb-faint);
   font-style: italic;
 }
+
+/* ---- MCP 工具 ---- */
+.ed-mcp-tools {
+  margin-top: 12px;
+  padding-top: 10px;
+  border-top: 1px solid var(--eb-border);
+}
+
+.ed-mcp-tool-count {
+  margin-bottom: 8px;
+}
+
+/* 接口计数紧贴标题，底部留白略小 */
+.ed-app-count {
+  margin: 0 2px 6px;
+}
+
+/* 与普通接口卡片（.ed-op）同款：tool 列表没有 tag 分组 / .ed-tag-ops 的左侧缩进，
+   卡片描边、阴影、3px 左侧强调条都直接沿用 .ed-op 的取值，
+   使两种条目的标题行与展开表单左边缘对齐。 */
+.ed-mcp-tool {
+  position: relative;
+  margin-bottom: 8px;
+  border: 1px solid var(--eb-card-border);
+  border-radius: 12px;
+  background: var(--eb-bg);
+  overflow: hidden;
+  box-shadow: var(--eb-card-shadow);
+  transition:
+    border-color 0.18s ease,
+    background 0.18s ease,
+    box-shadow 0.18s ease;
+}
+
+.ed-mcp-tool::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  z-index: 2;
+  width: 3px;
+  background: var(--eb-gold);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.2s ease;
+}
+
+.ed-mcp-tool:hover {
+  border-color: var(--eb-gold);
+  background: var(--eb-bg-card);
+  box-shadow: var(--eb-card-shadow-hover);
+}
+
+.ed-mcp-tool.is-open {
+  border-color: var(--eb-gold);
+  background: var(--eb-bg-card);
+  box-shadow: var(--eb-card-shadow-hover);
+}
+
+.ed-mcp-tool.is-open::before {
+  opacity: 1;
+}
+
+/* 展开区域与卡片同底色，避免出现两层色差 */
+.ed-mcp-tool.is-open .ed-op-body {
+  background: transparent;
+}
+
+/* 展开内容保持裁剪，避免溢出圆角 */
+.ed-mcp-tool > .ed-collapse {
+  overflow: hidden;
+  border-radius: 0 0 12px 12px;
+}
+
+/* 与 .ed-op-head 同款：flex + gap + 右侧内边距 */
+.ed-mcp-tool-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  padding-right: 10px;
+}
+
+/* 与 .ed-op-toggle 同款：左右内边距一致，标题行左边缘与接口卡片对齐 */
+.ed-mcp-tool-toggle {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 0 10px 12px;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+  overflow: hidden;
+}
+
+/* 与接口行一致：按钮本身不单独改底色，由整张卡片（.ed-mcp-tool:hover）变色 */
+.ed-mcp-tool-toggle:hover {
+  background: transparent;
+}
+
+.ed-mcp-tool.is-open .ed-mcp-tool-toggle .ed-chevron {
+  color: var(--eb-gold);
+  transform: rotate(90deg);
+}
+
+.ed-mcp-tool-icon {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 13px;
+  height: 13px;
+  color: var(--eb-muted);
+  transition: color 0.15s ease;
+}
+
+.ed-mcp-tool-icon svg {
+  width: 100%;
+  height: 100%;
+}
+
+.ed-mcp-tool.is-open .ed-mcp-tool-icon {
+  color: var(--eb-gold);
+}
+
+.ed-mcp-tool-toggle .ed-op-path-wrap {
+  flex: none;
+  min-width: 0;
+  display: block;
+  overflow: hidden;
+}
+
+.ed-mcp-tool-toggle .ed-op-path-wrap > .ed-mcp-tool-name {
+  display: block;
+  width: 100%;
+  line-height: 1.2;
+}
+
+.ed-mcp-tool-name {
+  display: block;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-family: var(--eb-font);
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--eb-text);
+  letter-spacing: 0.01em;
+  transition: color 0.15s ease;
+}
+
+/* 接口行的名称/描述打开时不改色，保持与 HTTP 行一致 */
+
+/* 复用接口卡片的 .ed-op-code-btn 按钮样式。hover 时两个按钮保持无边框，
+   并沿用与整行一致的背景；阴影交给整行的 ::before */
+.ed-mcp-tool:hover .ed-op-code-btn,
+.ed-mcp-tool.is-open .ed-op-code-btn {
+  border-color: transparent;
+  color: var(--eb-muted);
+  background: var(--eb-bg-card);
+  box-shadow: none;
+}
+
+.ed-mcp-tool:hover .ed-mcp-tool-btn:hover,
+.ed-mcp-tool.is-open .ed-mcp-tool-btn:hover {
+  background: var(--eb-gold-soft);
+}
+
+.ed-mcp-tool-btn svg {
+  width: 13px;
+  height: 13px;
+}
+
+.ed-mcp-tool-btn:hover {
+  color: var(--eb-gold);
+  border-color: var(--eb-gold);
+  background: var(--eb-gold-soft);
+}
+
+/* 工具 JSON Schema 弹窗 */
+.ed-mcp-schema-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 1600;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  background: rgba(15, 18, 25, 0.56);
+  backdrop-filter: blur(4px);
+}
+
+.ed-mcp-schema-modal {
+  /* Portal 渲染到 body，不在 .eb 内，需自带主题变量与字体变量（参考依赖图弹窗做法） */
+  --eb-gold: #b08a1e;
+  --eb-gold-soft: rgba(176, 138, 30, 0.12);
+  --eb-bg: #ffffff;
+  --eb-bg-tree: #f6f7f9;
+  --eb-bg-editor: #ffffff;
+  --eb-bg-card: #f7f8fa;
+  --eb-border: #e2e5ea;
+  --eb-selection: #add6ff;
+  --eb-text: #1f2329;
+  --eb-muted: #6b7280;
+  --eb-faint: #9aa0aa;
+  --eb-code-text: #24292f;
+  --eb-hover: #e8eaee;
+  --eb-font: "SF Mono", "JetBrains Mono", Menlo, Consolas, monospace;
+  --eb-scroll-thumb: #c6cad2;
+  /* 代码 token：与代码区一致（VSCode Light+） */
+  --tok-comment: #008000;
+  --tok-string: #a31515;
+  --tok-control: #af00db;
+  --tok-keyword: #0000ff;
+  --tok-fn: #795e26;
+  --tok-class: #267f99;
+  --tok-decorator: #795e26;
+  --tok-number: #098658;
+  --tok-variable: #001080;
+
+  width: min(680px, 100%);
+  max-height: min(720px, 100%);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  border: 1px solid var(--eb-border);
+  border-radius: 14px;
+  background: var(--eb-bg);
+  color: var(--eb-text);
+  box-shadow: 0 24px 70px rgba(15, 18, 25, 0.28);
+}
+
+html.dark .ed-mcp-schema-modal {
+  --eb-gold: #d4af37;
+  --eb-gold-soft: rgba(212, 175, 55, 0.14);
+  --eb-bg: #15151c;
+  --eb-bg-tree: #111117;
+  --eb-bg-editor: #1f1f1f;
+  --eb-bg-card: #252526;
+  --eb-border: #2a2a35;
+  --eb-selection: #264f78;
+  --eb-text: #d7d7e0;
+  --eb-muted: #8b8b9c;
+  --eb-faint: #858585;
+  --eb-code-text: #d4d4d4;
+  --eb-hover: #4a4a4d;
+  --eb-scroll-thumb: #4a4a4d;
+  /* 代码 token：VSCode Dark+ */
+  --tok-comment: #6a9955;
+  --tok-string: #ce9178;
+  --tok-control: #c586c0;
+  --tok-keyword: #569cd6;
+  --tok-fn: #dcdcaa;
+  --tok-class: #4ec9b0;
+  --tok-decorator: #dcdcaa;
+  --tok-number: #b5cea8;
+  --tok-variable: #9cdcfe;
+}
+
+.ed-mcp-schema-head {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 14px;
+  border-bottom: 1px solid var(--eb-border);
+}
+
+.ed-mcp-schema-head .ed-mcp-tag {
+  display: inline-flex;
+  align-items: center;
+  height: 24px;
+  padding: 0 8px;
+  box-sizing: border-box;
+}
+
+.ed-mcp-schema-head .ed-mcp-schema-close {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.ed-mcp-schema-title {
+  flex: 1;
+  min-width: 0;
+  font-family: var(--eb-font);
+  font-size: 13px;
+  font-weight: 600;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ed-mcp-schema-close {
+  flex: none;
+  width: 24px;
+  height: 24px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--eb-muted);
+  font-size: 16px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.ed-mcp-schema-close:hover {
+  background: var(--eb-hover);
+  color: var(--eb-text);
+}
+
+.ed-mcp-schema-desc {
+  flex: none;
+  padding: 8px 14px;
+  border-bottom: 1px solid var(--eb-border);
+  font-size: 11.5px;
+  color: var(--eb-muted);
+  line-height: 1.5;
+}
+
+.ed-mcp-schema-scroll {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  /* 外层负责滚动，行号 gutter 与正文一起纵向滚动（横向时 gutter 由 sticky 固定） */
+  overflow: auto;
+  background: var(--eb-bg-editor);
+  scrollbar-width: thin;
+  scrollbar-color: var(--eb-scroll-thumb) transparent;
+}
+
+.ed-mcp-schema-gutter {
+  flex: none;
+  position: sticky;
+  left: 0;
+  z-index: 1;
+  padding: 14px 8px 14px 14px;
+  text-align: right;
+  font-family: var(--eb-font);
+  font-size: 12.5px;
+  line-height: 1.7;
+  color: var(--eb-faint);
+  user-select: none;
+  background: var(--eb-bg-editor);
+}
+
+.ed-mcp-schema-gutter span {
+  display: block;
+}
+
+.ed-mcp-schema-body {
+  flex: 1 0 max-content;
+  min-width: max-content;
+  min-height: 0;
+  margin: 0;
+  padding: 14px 20px 14px 8px;
+  overflow: visible;
+  border: 0;
+  border-radius: 0;
+  background: var(--eb-bg-editor);
+  font-family: var(--eb-font);
+  font-size: 12.5px;
+  line-height: 1.7;
+  color: var(--eb-code-text);
+  white-space: pre;
+}
+
+.ed-mcp-schema-body code {
+  font-family: inherit;
+  color: var(--eb-code-text);
+}
+
+.ed-mcp-schema-body ::selection {
+  background: var(--eb-selection);
+}
+
+.ed-mcp-schema-line {
+  display: block;
+}
+
+.ed-field-type {
+  flex: none;
+  margin-left: 4px;
+  font-family: var(--eb-font);
+  font-size: 10px;
+  font-weight: 400;
+  color: var(--eb-faint);
+}
+
+/* object 参数标题行：左侧名称 + 右侧格式化按钮 */
+.ed-mcp-obj-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.ed-mcp-obj-title {
+  flex: 1;
+  min-width: 0;
+  display: inline-flex;
+  align-items: center;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* 与 .ed-field-name 同宽同间距，让 object 输入框和普通输入框左右对齐 */
+.ed-mcp-obj-body {
+  margin-bottom: 7px;
+  padding-left: 120px;
+}
+
+/* object 输入框用较高的文本框，方便看多行 JSON */
+.ed-mcp-obj-textarea {
+  min-height: 130px;
+  line-height: 1.6;
+}
+
+.ed-mcp-obj-title em {
+  color: var(--eb-bad);
+  font-style: normal;
+  margin-left: 2px;
+}
+
+.ed-field-type.ed-mcp-obj-type {
+  cursor: help;
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+}
+
+/* 请求体标题行：标题 + 右侧 JSON 类型问号，保持同一行 */
+.ed-body-type-head {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+/* object 类型后的问号：与 Authorization 的 .ed-field-hint 样式一致 */
+.ed-mcp-obj-q {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: var(--eb-hover);
+  color: var(--eb-muted);
+  font-size: 9px;
+  font-weight: 700;
+  font-style: normal;
+  line-height: 1;
+  cursor: help;
+}
+
+.ed-mcp-obj-type:hover .ed-mcp-obj-q,
+.ed-mcp-obj-type:focus-visible .ed-mcp-obj-q {
+  background: var(--eb-accent);
+  color: #fff;
+}
+
+.ed-mcp-obj-type:hover,
+.ed-mcp-obj-type:focus-visible {
+  color: var(--eb-accent);
+}
+
+/* object 类型悬浮卡片：可交互（可移入滚动/复制），多行等宽 JSON。
+   Portal 渲染到 body、不在 .eb 内，需自带主题变量与 token 配色（同 JSON Schema 弹窗） */
+.ed-mcp-obj-card {
+  --eb-bg-editor: #ffffff;
+  --eb-border: #e2e5ea;
+  --eb-code-text: #24292f;
+  --eb-scroll-thumb: #c6cad2;
+  --eb-font: "SF Mono", "JetBrains Mono", Menlo, Consolas, monospace;
+  /* 代码 token：与代码区一致（VSCode Light+） */
+  --tok-string: #a31515;
+  --tok-keyword: #0000ff;
+  --tok-number: #098658;
+  --tok-variable: #001080;
+
+  position: fixed;
+  z-index: 1000;
+  max-width: 380px;
+  max-height: 320px;
+  padding: 8px 10px;
+  border: 1px solid var(--eb-border);
+  border-radius: 6px;
+  /* 不透明底：不能透明，避免透出下方表单内容 */
+  background: var(--eb-bg-editor);
+  color: var(--eb-code-text);
+  font-family: var(--eb-font);
+  font-size: 11px;
+  line-height: 1.6;
+  white-space: pre;
+  word-break: normal;
+  overflow: auto;
+  text-align: left;
+  scrollbar-width: thin;
+  scrollbar-color: var(--eb-scroll-thumb) transparent;
+  box-shadow:
+    0 6px 16px rgba(0, 0, 0, 0.16),
+    0 3px 6px -4px rgba(0, 0, 0, 0.2);
+  animation: eb-json-card-in 0.12s ease;
+}
+
+html.dark .ed-mcp-obj-card {
+  --eb-bg-editor: #1f1f1f;
+  --eb-border: #2a2a35;
+  --eb-code-text: #d4d4d4;
+  --eb-scroll-thumb: #4a4a4d;
+  /* 代码 token：VSCode Dark+ */
+  --tok-string: #ce9178;
+  --tok-keyword: #569cd6;
+  --tok-number: #b5cea8;
+  --tok-variable: #9cdcfe;
+}
+
+.ed-mcp-obj-card code {
+  font-family: inherit;
+  color: inherit;
+}
+
+/* 气泡与问号之间的透明桥：鼠标经过空隙时保持打开 */
+.ed-mcp-obj-card::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 10px;
+  background: transparent;
+}
+
+.ed-mcp-obj-card-top::after {
+  bottom: -10px;
+}
+
+.ed-mcp-obj-card-bottom::after {
+  top: -10px;
+}
+
+@keyframes eb-json-card-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+.ed-mcp-format-btn {
+  flex: none;
+  height: 20px;
+  padding: 0 8px;
+  border: 1px solid var(--eb-border);
+  border-radius: 6px;
+  background: transparent;
+  color: var(--eb-muted);
+  font-family: var(--eb-font);
+  font-size: 10px;
+  font-weight: 500;
+  letter-spacing: 0.02em;
+  cursor: pointer;
+  transition:
+    color 0.15s ease,
+    border-color 0.15s ease,
+    background 0.15s ease;
+}
+
+.ed-mcp-format-btn:hover {
+  color: var(--eb-gold);
+  border-color: var(--eb-gold);
+  background: var(--eb-gold-soft);
+}
+
+.ed-mcp-schema-close svg {
+  width: 14px;
+  height: 14px;
+}
+
+/* tool 头部与接口头部结构一致：名称 + 描述两行 */
+.ed-mcp-tool-toggle .ed-op-main {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.ed-mcp-tool-toggle .ed-op-main .ed-op-path-wrap {
+  flex: none;
+  display: block;
+  overflow: hidden;
+}
+
+.ed-mcp-tool-toggle .ed-op-main .ed-op-purpose-wrap {
+  display: block;
+}
+
+.ed-mcp-tool-toggle .ed-op-main .ed-op-purpose {
+  display: block;
+  font-size: 11px;
+  color: var(--eb-muted);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+

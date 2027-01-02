@@ -75,7 +75,7 @@ export default defineConfig({
             activeMatch: '/api/',
           },
           {
-            text: '发布记录',
+            text: '更新记录',
             link: '/release-notes/',
             activeMatch: '/release-notes/',
           },
@@ -115,7 +115,7 @@ export default defineConfig({
               items: [{ text: '所有 API', link: '/api/' }],
             },
             {
-              text: '应用',
+              text: '入口',
               items: [{ text: 'provide_app', link: '/api/application/provide-app' }],
             },
             {
@@ -158,7 +158,7 @@ export default defineConfig({
               ],
             },
             {
-              text: 'MCP',
+              text: 'MCP 工具',
               items: [{ text: 'MCPTool', link: '/api/mcp/mcp-tool' }],
             },
             {
@@ -174,8 +174,15 @@ export default defineConfig({
           ],
           '/release-notes/': [
             {
-              text: '发布记录',
-              items: [{ text: '发布记录', link: '/release-notes/' }],
+              text: '更新记录',
+              items: [{ text: '全部版本', link: '/release-notes/' }],
+            },
+            {
+              text: '版本',
+              items: [
+                { text: 'v0.0.56', link: '/release-notes/v0.0.56' },
+                { text: 'v0.0.55', link: '/release-notes/v0.0.55' },
+              ],
             },
           ],
         },
@@ -213,7 +220,7 @@ export default defineConfig({
             activeMatch: '/en/api/',
           },
           {
-            text: 'Release Notes',
+            text: 'Changelog',
             link: '/en/release-notes/',
             activeMatch: '/en/release-notes/',
           },
@@ -253,7 +260,7 @@ export default defineConfig({
               items: [{ text: 'All API', link: '/en/api/' }],
             },
             {
-              text: 'App',
+              text: 'Entry',
               items: [{ text: 'provide_app', link: '/en/api/application/provide-app' }],
             },
             {
@@ -296,11 +303,11 @@ export default defineConfig({
               ],
             },
             {
-              text: 'MCP',
+              text: 'MCP Tools',
               items: [{ text: 'MCPTool', link: '/en/api/mcp/mcp-tool' }],
             },
             {
-              text: 'Tortoise Helpers',
+              text: 'Tortoise Tools',
               items: [
                 { text: 'Sql', link: '/en/api/tortoise/sql' },
                 { text: 'Select', link: '/en/api/tortoise/select' },
@@ -312,8 +319,15 @@ export default defineConfig({
           ],
           '/en/release-notes/': [
             {
-              text: 'Release Notes',
-              items: [{ text: 'Release Notes', link: '/en/release-notes/' }],
+              text: 'Changelog',
+              items: [{ text: 'All versions', link: '/en/release-notes/' }],
+            },
+            {
+              text: 'Versions',
+              items: [
+                { text: 'v0.0.56', link: '/en/release-notes/v0.0.56' },
+                { text: 'v0.0.55', link: '/en/release-notes/v0.0.55' },
+              ],
             },
           ],
         },

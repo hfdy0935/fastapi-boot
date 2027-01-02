@@ -44,7 +44,7 @@ async def insert_user(name: str, age: int) -> int:
 ### 3. DAO method decorator
 
 ```python
-from fastapi_boot.core import Injectable
+from fastapi_boot import Injectable
 
 @Injectable
 class UserDao:
@@ -54,12 +54,7 @@ class UserDao:
         ...
 ```
 
-## How it works
-
-- `Insert` subclasses `Sql` and reuses its SQL parsing, placeholder filling and parameter binding.
-- Both the decorator wrapper and `execute(**kwds)` take only the first item (affected rows) of `Sql`'s result tuple and discard the result rows; the function return annotation does not affect conversion.
-- Exception behavior matches [Sql](./sql#how-it-works): uninitialized connections, placeholder evaluation failures and database errors propagate.
-
 ## Notes
 
 - Business values go through parameter-bound `execute(**kwds)`; use `.fill` only for structural placeholders such as table names, and call `.fill()` before the first decoration/execution (see [Sql](./sql#parameter-binding-and-security)).
+- Exception behavior matches [Sql](./sql).

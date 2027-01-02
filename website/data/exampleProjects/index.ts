@@ -10,6 +10,8 @@ export type {
   EndpointLocation,
   ExampleProjectConfig,
   ExampleProjectId,
+  McpToolConfig,
+  McpToolInfo,
   TableColumn,
   TableConfig,
 } from './types';

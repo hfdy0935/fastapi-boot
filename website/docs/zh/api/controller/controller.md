@@ -36,7 +36,7 @@ Controller(
 
 | 参数                       | 类型                          | 默认值                       | 说明                                                                 |
 | -------------------------- | ----------------------------- | ---------------------------- | -------------------------------------------------------------------- |
-| `prefix`                   | `str`                         | `''`                         | 路径前缀，不能以 `/` 结尾（Starlette 会拒绝）；见[路由拼接规则与实测边界](/api/controller/prefix#路径拼接规则与实测边界) |
+| `prefix`                   | `str`                         | `''`                         | 路径前缀，不能以 `/` 结尾（Starlette 会拒绝）；见 [Prefix](/api/controller/prefix) |
 | `tags`                     | `list[str \| Enum] \| None`    | `None`                       | 本组路由的 OpenAPI 标签                                              |
 | `dependencies`              | `Sequence[Depends] \| None`   | `None`                       | 本组路由的原生 FastAPI 依赖                                         |
 | `default_response_class`    | `type[Response]`              | `Default(JSONResponse)`      | 默认响应类                                                           |
@@ -50,9 +50,38 @@ Controller(
 
 实例方法（`.get` / `.post` / `.api_route` 等）的参数与 FastAPI 路由装饰器一致，另支持 `route_class_override`。
 
+## 链式方法（单 endpoint 用法）
+
+`Controller(...)` 实例上可直接链式调用以下方法，装饰单个顶层函数（无 `self`），等价于同名路由装饰器：
+
+| 方法                            | 等价装饰器                 | 说明                                        |
+| ------------------------------- | -------------------------- | ------------------------------------------- |
+| `.get(path, ...)`               | `@Get(...)`                | GET 路由                                    |
+| `.post(path, ...)`              | `@Post(...)`               | POST 路由                                   |
+| `.put(path, ...)`               | `@Put(...)`                | PUT 路由                                    |
+| `.delete(path, ...)`            | `@Delete(...)`             | DELETE 路由                                 |
+| `.head(path, ...)`              | `@Head(...)`               | HEAD 路由                                   |
+| `.patch(path, ...)`             | `@Patch(...)`              | PATCH 路由                                  |
+| `.options(path, ...)`           | `@Options(...)`            | OPTIONS 路由                                |
+| `.trace(path, ...)`             | `@Trace(...)`              | TRACE 路由                                  |
+| `.api_route(path, methods=[...])` | `@Req(...)`               | 通用路由，`methods` 指定方法                |
+| `.websocket(path, ...)`         | `@WS(...)`                 | WebSocket 路由（`.websocket_route()` 同样可用） |
+
+最终路径为 `Controller` 的 `prefix` + 装饰路径；装饰的是普通函数，没有 `self`，不能使用类级 `use_dep`、`use_http_middleware`、类属性注入等能力。装饰后仍需把函数传入 `provide_app(controllers=[...])` 才会挂载。
+
+```python
+@Controller('/api').get('/ping')
+def ping():
+    return 'pong'
+
+@Controller('/items').api_route('/{item_id}', methods=['GET', 'DELETE'])
+def item(item_id: int):
+    ...
+```
+
 ## 返回值
 
-- 装饰类时：返回**原类**；同时递归解析类中的方法与 `@Prefix` 块、创建实例并登记挂载任务。
+- 装饰类时：返回**原类**，装饰时递归解析类中的方法与 `@Prefix` 块、创建实例。
 - 链式调用时：返回函数装饰器，装饰后返回**原函数**。
 
 两种形式最终都需要把类或函数传入 `provide_app(controllers=[...])` 才会挂到 app。
@@ -60,7 +89,7 @@ Controller(
 ## 示例
 
 ```python
-from fastapi_boot.core import Controller, Get
+from fastapi_boot import Controller, Get
 
 # 装饰类（多接口）
 @Controller('/user', tags=['用户'])
@@ -76,10 +105,6 @@ class UserController:
 def ping():
     return 'pong'
 ```
-
-## 实现原理
-
-`@Controller` 装饰类时立即递归扫描类成员：路由方法记录为挂载任务，`@Prefix` 内嵌类递归处理，类属性注入、`use_dep` 与中间件声明在实例上登记；真正的路由注册延迟到 `provide_app(controllers=[...])` 统一执行。链式写法 `@Controller('/api').get(...)` 在装饰时先把函数登记到 Controller 实例上，再由 `provide_app` 一并挂载。
 
 ## 注意
 

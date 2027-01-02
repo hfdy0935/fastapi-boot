@@ -1,4 +1,4 @@
-from fastapi_boot.core import Injectable
+from fastapi_boot import Injectable
 from src.modules.menu.dao import MenuDao
 from src.modules.menu.schema import DishCreate, DishVO
 

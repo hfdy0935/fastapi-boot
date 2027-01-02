@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import type { TableConfig } from '../../data/exampleProjects';
 import { HoverHint } from '../common/HoverHint';
 import { TableIcon } from './icons';
@@ -10,10 +10,36 @@ type TablesBlockProps = {
   // 每次调试请求或重置后递增，驱动表格读取最新 mock 状态
   tick: number;
   labels: DebugLabels;
+  // 持久化展开状态的键（按 app 区分）
+  storageKey: string;
 };
 
-export function TablesBlock({ tables, state, tick, labels }: TablesBlockProps) {
-  const [expanded, setExpanded] = useState<string[]>([]);
+export function TablesBlock({
+  tables,
+  state,
+  tick,
+  labels,
+  storageKey,
+}: TablesBlockProps) {
+  // 展开的表持久化到 localStorage，刷新页面后保持展开
+  const [expanded, setExpanded] = useState<string[]>(() => {
+    if (typeof window === 'undefined') return [];
+    try {
+      const stored = window.localStorage.getItem(storageKey);
+      if (stored) return JSON.parse(stored) as string[];
+    } catch {
+      // ignore
+    }
+    return [];
+  });
+
+  useEffect(() => {
+    try {
+      window.localStorage.setItem(storageKey, JSON.stringify(expanded));
+    } catch {
+      // ignore
+    }
+  }, [expanded, storageKey]);
 
   const rowsByTable = useMemo(() => {
     const map = new Map<string, Record<string, unknown>[]>();

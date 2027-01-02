@@ -50,7 +50,7 @@ See "Return values" below and the API pages for parameters and return types.
 - Function/method parameters or `execute(...)` keyword arguments: evaluated as a Python expression with the **function/method parameters (including `self`)** as the namespace, and the result is passed to the database as a parameter-bound value, effectively preventing SQL injection.
 
 ```python
-from fastapi_boot.core import Injectable
+from fastapi_boot import Injectable
 from fastapi_boot.tortoise_utils import Select
 from src.model import User
 from src.schema import UserDTO, UserVO
@@ -82,7 +82,7 @@ Tips:
 | `Select` | Mapped by return annotation or `expect`: omitted/`list`/`list[dict]` → `list[dict]`; `T` → `T` or `None` (warns and takes the first row if multiple); `list[T]` → `list[T]` |
 | `Insert` / `Update` / `Delete` | `int` (affected row count) |
 
-See the API pages for full signatures, parameters and implementation principles:
+See the API pages for full signatures and parameters:
 
 - [Sql](/en/api/tortoise/sql): base class, always returns `tuple[int, list[dict]]`
 - [Select](/en/api/tortoise/select): query, maps by annotation or `expect` to `M` / `list[M]` / `list[dict]` / `None`

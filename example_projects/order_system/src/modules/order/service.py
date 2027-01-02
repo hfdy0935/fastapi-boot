@@ -1,5 +1,5 @@
 from fastapi import HTTPException
-from fastapi_boot.core import Injectable
+from fastapi_boot import Injectable
 from src.modules.menu.service import MenuService
 from src.modules.order.dao import OrderDao
 from src.modules.order.schema import OrderCreate, OrderVO

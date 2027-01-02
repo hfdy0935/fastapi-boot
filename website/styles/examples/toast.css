@@ -2,7 +2,7 @@
 .ed-toast {
   position: absolute;
   left: 50%;
-  bottom: 16px;
+  top: 16px;
   z-index: 20;
   transform: translateX(-50%);
   display: inline-flex;
@@ -33,7 +33,7 @@ html.dark .ed-toast {
 @keyframes ed-toast-in {
   from {
     opacity: 0;
-    transform: translate(-50%, 6px);
+    transform: translate(-50%, -6px);
   }
   to {
     opacity: 1;

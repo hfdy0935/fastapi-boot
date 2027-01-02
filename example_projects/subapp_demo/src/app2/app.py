@@ -1,4 +1,4 @@
-from fastapi_boot.core import provide_app
+from fastapi_boot import provide_app
 from .controller import OrderController
 
-app = provide_app(controllers=[OrderController])
+app, _ = provide_app(controllers=[OrderController])

@@ -21,18 +21,17 @@ The file tree and code area below show the full source of these 5 files:
 The root can also be assembled with `provide_app` (root Controllers and sub-apps coexist):
 
 ```python
-from fastapi_boot.core import provide_app
+from fastapi_boot import provide_app
 from src.app1.app import app as app1
 
-app = provide_app(controllers=[RootController])
+app, _ = provide_app(controllers=[RootController])
 app.mount('/app1', app1)
 ```
 
 ## Paths and middleware matching
 
 - `@Controller('/user')` + `@Get()` inside a sub-app is externally `/app1/user` (`/app2/order` for `app2`'s `@Controller('/order')`).
-- Middleware declared on a sub-app matches **internal paths**: the mount prefix (`/app1`) is stripped before matching, so it does not affect the result. Static routes such as `/app1/user` were verified to hit correctly.
-- Known limitation: parameterized routes (`/user/{name}`) do not hit layer middleware due to template/actual-path mismatch; see [matching rules](/en/guide/middleware#matching-rules).
+- Middleware declared on a sub-app matches **internal paths**: the mount prefix (`/app1`) is stripped before matching, so it does not affect the result.
 
 ## MCP endpoints
 
@@ -43,7 +42,7 @@ If a sub-app has created an MCP instance via `app.mcp()`, it owns its own FastMC
 | `app.mount('/app1', app1)`  | `/app1/mcp`             |
 | `app.mount('/app2', app2)`  | `/app2/mcp`             |
 
-Business sub-apps therefore expose isolated MCP services, while multiple `@MCPTool()` decorators in one sub-app share that sub-app's single FastMCP instance. To aggregate tools at the root, keep them in one app or inject a shared instance at the root as described in the `mcp` parameter of [provide_app](/en/api/application/provide-app) (mounted sub-app endpoints remain separate from the root endpoint). See [MCP Tools](/en/guide/mcp) for tool registration and endpoint details.
+Business sub-apps therefore expose isolated MCP services, while multiple `@MCPTool.endpoint()` / `@MCPTool.route()` decorators in one sub-app share that sub-app's single FastMCP instance. To aggregate tools at the root, keep them in one app or inject a shared instance at the root as described in the `mcp` parameter of [provide_app](/en/api/application/provide-app) (mounted sub-app endpoints remain separate from the root endpoint). See [MCP Tools](/en/guide/mcp) for tool registration and endpoint details.
 
 ## Shared dependencies: process-wide container
 
@@ -51,7 +50,7 @@ The DI container is a **process-wide singleton** independent of app instances. B
 
 ```python
 # src/app1/service.py
-from fastapi_boot.core import Injectable
+from fastapi_boot import Injectable
 
 
 @Injectable
@@ -62,7 +61,7 @@ class UserService:
 
 ```python
 # src/app2/controller.py
-from fastapi_boot.core import Controller, Get
+from fastapi_boot import Controller, Get
 from src.app1.service import UserService
 
 

@@ -6,7 +6,7 @@ Below is a complete runnable example covering the main framework capabilities:
 - Dependency injection: `@Injectable` (including named registration), `@Bean`, `inject`, class-attribute/constructor injection, and `use_dep`
 - HTTP / WebSocket middleware, including per-layer isolation for middleware declared inside a `@Prefix` block
 - Sub-applications via `mount`, `RegisterTortoise` lifespan, and a custom FastMCP instance
-- MCP tools grouped in the `mcp` directory (`@MCPTool` and native `@mcp.tool`)
+- MCP tools grouped in app1's `mcp` directory (`@MCPTool.endpoint`, `@MCPTool.route` and native `@mcp.tool`)
 - Tortoise raw SQL: `Sql`, `Select`, `Insert`, `Update`, `Delete`, parameter binding, and return mapping
 - All HTTP endpoints wrap responses in `BaseResp` with explicit `response_model`
 

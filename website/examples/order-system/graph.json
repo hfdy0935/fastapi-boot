@@ -5,7 +5,7 @@
       "name": "FastAPI",
       "role": "app",
       "file": "src/app.py",
-      "line": 11,
+      "line": 12,
       "module": "app",
       "typeKey": "order"
     },

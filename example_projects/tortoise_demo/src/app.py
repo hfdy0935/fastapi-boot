@@ -3,7 +3,7 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI
 from tortoise.contrib.fastapi import RegisterTortoise
 
-from fastapi_boot.core import provide_app
+from fastapi_boot import provide_app
 from src.config import TortoiseConfig
 from src.controller import UserController
 
@@ -20,4 +20,4 @@ async def lifespan(_: FastAPI):
         yield
 
 
-app = provide_app(FastAPI(lifespan=lifespan), controllers=[UserController])
+app, _ = provide_app(FastAPI(lifespan=lifespan), controllers=[UserController])

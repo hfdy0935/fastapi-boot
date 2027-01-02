@@ -3,7 +3,7 @@ import pytest
 
 from fastapi_boot.core.exceptions import InjectFailException
 from fastapi_boot.core.stores import (
-    APPTaskParams,
+    APPTaskParam,
     APPTaskStore,
     DepStore,
     UseDepRecordStore,
@@ -65,7 +65,7 @@ def test_use_dep_record_store_tracks_ids():
 
 def test_app_task_store_add_emit_and_clear():
     store = APPTaskStore()
-    params = APPTaskParams(app=FastAPI())
+    params = APPTaskParam(app=FastAPI())
     calls: list[str] = []
 
     store.add(1, lambda _: calls.append('first'))
@@ -81,3 +81,20 @@ def test_app_task_store_add_emit_and_clear():
     store.clear()
     store.emit(1, params)
     assert calls == ['first', 'second']
+
+
+def test_app_task_store_once_adds_only_once_globally():
+    store = APPTaskStore()
+    calls: list[str] = []
+
+    store.add(1, lambda _: calls.append('once'), once=True)
+    store.add(1, lambda _: calls.append('ignored'), once=True)
+
+    first_app = FastAPI()
+    store.emit(1, APPTaskParam(app=first_app))
+    store.emit(1, APPTaskParam(app=first_app))
+    assert calls == ['once', 'once']
+
+    second_app = FastAPI()
+    store.emit(1, APPTaskParam(app=second_app))
+    assert calls == ['once', 'once', 'once']

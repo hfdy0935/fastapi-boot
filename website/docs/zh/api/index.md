@@ -1,11 +1,13 @@
 # 所有 API
 
-本页是 `fastapi_boot.core`、`fastapi_boot.mcp_utils` 与 `fastapi_boot.tortoise_utils` 全部公开 API 的分类索引；每个 API 单独一页，作为完整参考包含**签名、参数表、返回值、用法示例、实现原理与注意**；上手流程与场景示例见对应指南章节。
+本页是 `fastapi_boot`、`fastapi_boot.mcp_utils` 与 `fastapi_boot.tortoise_utils` 全部公开 API 的分类索引；每个 API 单独一页，包含**签名、参数表、返回值、用法示例与注意**；上手流程与场景示例见对应指南章节。
+
+`fastapi_boot` 包根目录再导出全部核心 API；`fastapi_boot.core` 下的同名导入仍然可用，但推荐直接使用包根目录。
 
 ## 导出列表
 
 ```python
-from fastapi_boot.core import (
+from fastapi_boot import (
     # 应用
     provide_app,
     # 控制器
@@ -26,11 +28,11 @@ from fastapi_boot.mcp_utils import MCPTool
 from fastapi_boot.tortoise_utils import Sql, Select, Update, Insert, Delete
 ```
 
-> 内部模块（`core/routing.py`、`core/model.py`、`core/stores.py`、`core/DI.py` 等）不在公开 API 承诺范围内，版本升级可能调整，请勿直接依赖。
+> 内部模块（`core/routing.py`、`core/model.py`、`core/stores.py`、`core/DI.py` 等）不在公开 API 承诺范围内，版本升级可能调整，请勿直接依赖。`fastapi_boot.core` 下的同名导出仍兼容可用。
 
 ## 应用
 
-- [provide_app](/api/application/provide-app)：创建并组装 `FastAPI`，统一挂载视图与 MCP 工具。
+- [provide_app](/api/application/provide-app)：创建并组装 `FastAPI`，统一挂载视图与 MCP 工具，返回 `(app, mcp)`。
 
 ## 控制器
 
@@ -58,7 +60,7 @@ from fastapi_boot.tortoise_utils import Sql, Select, Update, Insert, Delete
 
 ## MCP
 
-- [MCPTool](/api/mcp/mcp-tool)：把 HTTP 路由注册为 MCP 工具。
+- [MCPTool](/api/mcp/mcp-tool)：通过 `endpoint` 或 `route` 两种方式把 HTTP 路由注册为 MCP 工具。
 
 ## Tortoise 工具
 

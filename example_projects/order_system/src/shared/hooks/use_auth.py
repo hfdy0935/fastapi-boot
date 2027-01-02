@@ -8,7 +8,7 @@ def use_current_user_id(
         str | None,
         Header(
             alias='Authorization',
-            examples={'demo': {'value': 'Bearer 1'}},  # type: ignore[arg-type]
+            openapi_examples={'demo': {'value': 'Bearer 1'}},
         ),
     ] = None,
 ) -> int:

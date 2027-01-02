@@ -8,7 +8,7 @@ Semantically it is equivalent to adding a FastAPI `Depends` to every endpoint of
 
 ```python
 from fastapi import Request
-from fastapi_boot.core import Controller, Get, provide_app, use_dep
+from fastapi_boot import Controller, Get, provide_app, use_dep
 
 
 def get_ua(request: Request) -> str:
@@ -24,7 +24,7 @@ class FooController:
         return self.ua
 
 
-app = provide_app(controllers=[FooController])
+app, _ = provide_app(controllers=[FooController])
 ```
 
 Key points:
@@ -45,7 +45,7 @@ When the dependency is declared inside the block, only inner endpoints are prote
 
 ```python
 from fastapi import HTTPException, Query
-from fastapi_boot.core import Controller, Get, Post, Prefix, Put, use_dep
+from fastapi_boot import Controller, Get, Post, Prefix, Put, use_dep
 
 
 def get_p(p: str = Query()) -> str:
@@ -122,7 +122,7 @@ Wrap the offset/limit calculation in a dependency, attach it with `use_dep`, and
 
 ```python
 from fastapi import Query
-from fastapi_boot.core import Controller, Get, use_dep
+from fastapi_boot import Controller, Get, use_dep
 
 
 def pagination(page: int = Query(1, ge=1), size: int = Query(20, ge=1, le=100)):

@@ -11,7 +11,7 @@ It must be an async function:
 ```python
 from collections.abc import Callable
 from fastapi import Request
-from fastapi_boot.core import Controller, Get, use_http_middleware
+from fastapi_boot import Controller, Get, use_http_middleware
 
 
 async def log_middleware(request: Request, call_next: Callable):
@@ -45,7 +45,7 @@ The signature is `(websocket, call_next)`; `only_message` selects which events a
 ```python
 from collections.abc import Callable, Coroutine
 from fastapi import WebSocket
-from fastapi_boot.core import Controller, WS, use_ws_middleware
+from fastapi_boot import Controller, WS, use_ws_middleware
 
 
 async def auth_middleware(
@@ -82,7 +82,7 @@ Middleware applies only to endpoints **defined directly on the declaring class**
 ```python
 from collections.abc import Callable
 from fastapi import Request
-from fastapi_boot.core import Controller, Get, Prefix, use_http_middleware
+from fastapi_boot import Controller, Get, Prefix, use_http_middleware
 
 
 async def check_token(request: Request, call_next: Callable):
@@ -114,7 +114,7 @@ class AdminController:
 
 ## Matching rules
 
-Layer HTTP middleware matches by **final path + request method** exactly, regardless of which Controller owns the route; routes with path parameters currently do not match, and duplicate `url + method` stacks both sides. See the [use_http_middleware API](/en/api/middleware/http#matching-rules) for the full rules and workarounds; WebSocket middleware works per connection and parameterized WS routes work fine — see the [use_ws_middleware API](/en/api/middleware/ws#notes).
+Layer HTTP middleware matches by **final path + request method** exactly, regardless of which Controller owns the route; duplicate `url + method` stacks both sides. See the [use_http_middleware API](/en/api/middleware/http#matching-rules) for the full rules; WebSocket middleware works per connection and parameterized WS routes work fine — see the [use_ws_middleware API](/en/api/middleware/ws#notes).
 
 ## Best practices
 
@@ -128,6 +128,6 @@ Layer HTTP middleware matches by **final path + request method** exactly, regard
 
 - [Shared Dependencies](/en/guide/common-dependency): the same layer isolation rules
 - [Sub-applications](/en/guide/subapp): multi-app mounting and path matching
-- [Middleware API](/en/api/middleware/http): `use_http_middleware` parameters, matching rules and how it works
+- [Middleware API](/en/api/middleware/http): `use_http_middleware` parameters and matching rules
 - [WebSocket Middleware API](/en/api/middleware/ws): `use_ws_middleware` parameters and behavior boundaries
 - [All API](/en/api/#middleware): `use_http_middleware` and `use_ws_middleware` reference

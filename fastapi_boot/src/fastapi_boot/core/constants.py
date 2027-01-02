@@ -15,3 +15,7 @@ class PropNameConstant:
     USE_DEP_PARAM_PREFIX_IN_ENDPOINT: Final[str] = (
         'fastapi_boot__use_dep_param_prefix_in_endpoint'
     )
+
+
+class APPTaskIDConstant:
+    MOUNT_ROUTE_MCP = 'fastapi_boot--mount_mcp'

@@ -50,7 +50,7 @@ SQL 里的 `{...}` 是占位符，值的来源有两种：
 - 函数/方法参数或 `execute(...)` 关键字参数：以**函数/方法参数（包括 `self`）**为命名空间按 Python 表达式求值，结果作为参数化绑定的值传给数据库，可有效避免 SQL 注入。
 
 ```python
-from fastapi_boot.core import Injectable
+from fastapi_boot import Injectable
 from fastapi_boot.tortoise_utils import Select
 from src.model import User
 from src.schema import UserDTO, UserVO
@@ -82,7 +82,7 @@ class UserDao:
 | `Select` | 按返回注解或 `expect` 映射：省略/`list`/`list[dict]` → `list[dict]`；`T` → `T` 或 `None`（多条取第一条并告警）；`list[T]` → `list[T]` |
 | `Insert` / `Update` / `Delete` | `int`（受影响行数） |
 
-完整签名、参数与实现原理见 API 页：
+完整签名与参数见 API 页：
 
 - [Sql](/api/tortoise/sql)：基础类，固定返回 `tuple[int, list[dict]]`
 - [Select](/api/tortoise/select)：查询，按注解或 `expect` 映射为 `M` / `list[M]` / `list[dict]` / `None`

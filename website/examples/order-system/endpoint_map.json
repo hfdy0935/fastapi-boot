@@ -58,7 +58,7 @@
     "GET /orders/{order_id}/dish": {
       "file": "src/modules/order/controller.py",
       "startLine": 63,
-      "endLine": 72
+      "endLine": 74
     },
     "POST /orders": {
       "file": "src/modules/order/controller.py",

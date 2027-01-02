@@ -55,6 +55,14 @@ function walk(dir, rel = '') {
   return out;
 }
 
+// 编辑器显示的代码内容（files.json 只有路径）：从示例源码生成 TS 模块，
+// 供 data/exampleProjects/sources.ts 引用；产物在 .generated/ 下，不提交。
+const SOURCES_OUT = path.resolve(
+  __dirname,
+  '../data/exampleProjects/.generated/example-sources.ts',
+);
+const sourceModules = {};
+
 for (const project of PROJECTS) {
   const extra = (project.extra ?? []).map((e) => ({
     path: e.path,
@@ -69,9 +77,20 @@ for (const project of PROJECTS) {
       })),
     ...extra,
   ].sort((a, b) => a.path.localeCompare(b.path));
+  sourceModules[project.name] = Object.fromEntries(
+    files.map((f) => [f.path, f.content]),
+  );
   const out = path.join(OUT_DIR, project.out);
   mkdirSync(path.dirname(out), { recursive: true });
-  writeFileSync(out, JSON.stringify({ name: project.name, files }, null, 2));
+  // files.json 只存路径（相对示例源码根目录），代码内容在构建时从源码读取
+  writeFileSync(
+    out,
+    JSON.stringify(
+      { name: project.name, files: files.map((f) => ({ path: f.path })) },
+      null,
+      2,
+    ),
+  );
   console.log(
     `[sync-examples] ${files.length} files -> ${path.relative(process.cwd(), out)}`,
   );
@@ -94,6 +113,19 @@ for (const project of PROJECTS) {
     `[sync-examples] ${graph.nodes.length} nodes / ${graph.edges.length} edges -> ${path.relative(process.cwd(), graphOut)}`,
   );
 }
+
+// 写编辑器用的源码内容模块（与 files.json 的路径清单配套）
+mkdirSync(path.dirname(SOURCES_OUT), { recursive: true });
+writeFileSync(
+  SOURCES_OUT,
+  `// 自动生成，请勿手动修改（scripts/sync-examples.mjs）\n` +
+    `// 由示例源码读取的 { path: content }，供编辑器按 files.json 的路径显示\n` +
+    `const sources = ${JSON.stringify(sourceModules, null, 2)};\n` +
+    `export default sources;\n`,
+);
+console.log(
+  `[sync-examples] ${Object.values(sourceModules).reduce((n, m) => n + Object.keys(m).length, 0)} sources -> ${path.relative(process.cwd(), SOURCES_OUT)}`,
+);
 
 // 若示例服务正在运行，顺带刷新调试面板使用的 OpenAPI 快照；
 // 服务未启动时静默跳过，保留仓库内已提交的内置快照。

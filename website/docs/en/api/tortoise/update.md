@@ -44,7 +44,7 @@ async def update_age(id: int, age: int) -> int:
 ### 3. DAO method decorator
 
 ```python
-from fastapi_boot.core import Injectable
+from fastapi_boot import Injectable
 
 @Injectable
 class UserDao:
@@ -52,11 +52,6 @@ class UserDao:
     async def update_by_dto(self, dto: UserDTO) -> int:
         ...
 ```
-
-## How it works
-
-- `Update` subclasses `Insert` and inherits its execution flow: reuses `Sql` parsing and parameter binding, and always takes the first item of the result tuple as the affected row count.
-- Exception behavior matches [Sql](./sql#how-it-works).
 
 ## Notes
 

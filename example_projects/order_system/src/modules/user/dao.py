@@ -1,4 +1,4 @@
-from fastapi_boot.core import Injectable
+from fastapi_boot import Injectable
 from fastapi_boot.tortoise_utils import Insert, Select
 from src.shared.models import User
 from src.modules.user.schema import UserCreate, UserVO

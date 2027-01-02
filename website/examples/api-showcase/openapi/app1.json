@@ -221,13 +221,13 @@
       }
     },
     "/fbv": {
-      "put": {
+      "get": {
         "tags": [
           "路由与视图"
         ],
-        "summary": "Fbv Put",
+        "summary": "Fbv Get",
         "description": "链式 FBV 接口",
-        "operationId": "fbv_put_fbv_put",
+        "operationId": "fbv_get_fbv_get",
         "responses": {
           "200": {
             "description": "Successful Response",
@@ -235,49 +235,6 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/BaseResp_str_"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/mcp1/get": {
-      "get": {
-        "tags": [
-          "路由与视图"
-        ],
-        "summary": "Get Mcp1",
-        "description": "链式 Controller GET 接口",
-        "operationId": "get_mcp1_mcp1_get_get",
-        "parameters": [
-          {
-            "name": "name",
-            "in": "query",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "title": "Name"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Successful Response",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/BaseResp_dict_str__str__"
-                }
-              }
-            }
-          },
-          "422": {
-            "description": "Validation Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
                 }
               }
             }
@@ -369,6 +326,132 @@
             }
           }
         }
+      },
+      "delete": {
+        "tags": [
+          "公共依赖"
+        ],
+        "summary": "Delete Item",
+        "description": "删除物品：同样依赖本层 use_dep 的 item_id 校验",
+        "operationId": "delete_item_items__item_id__delete",
+        "parameters": [
+          {
+            "name": "item_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Item Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BaseResp_bool_"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/items": {
+      "put": {
+        "tags": [
+          "公共依赖"
+        ],
+        "summary": "Update Item Name",
+        "description": "更新物品名",
+        "operationId": "update_item_name_items_put",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ItemUpdateBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BaseResp_str_"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/items/composed/{item_id}": {
+      "get": {
+        "tags": [
+          "公共依赖"
+        ],
+        "summary": "Get Composed Item",
+        "description": "use_dep 依赖函数之间可以互相依赖",
+        "operationId": "get_composed_item_items_composed__item_id__get",
+        "parameters": [
+          {
+            "name": "item_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Item Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BaseResp_str_"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
       }
     },
     "/middleware/local": {
@@ -415,6 +498,49 @@
         }
       }
     },
+    "/middleware/no-mw/item/{item_id}": {
+      "get": {
+        "tags": [
+          "中间件"
+        ],
+        "summary": "Get No Mw Item",
+        "description": "没有 HTTP 中间件的参数化接口",
+        "operationId": "get_no_mw_item_middleware_no_mw_item__item_id__get",
+        "parameters": [
+          {
+            "name": "item_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Item Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BaseResp_str_"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/hello": {
       "get": {
         "tags": [
@@ -437,32 +563,63 @@
         }
       }
     },
-    "/mcp/greet": {
+    "/mcp/endpoint": {
       "get": {
         "tags": [
           "MCP"
         ],
-        "summary": "Greet",
-        "description": "MCP 问候接口",
-        "operationId": "greet_mcp_greet_get",
+        "summary": "Endpoint Mode",
+        "description": "CBV + endpoint 模式：双 Depends 与 Pydantic 模型由服务端解析。",
+        "operationId": "endpoint_mode_mcp_endpoint_get",
         "parameters": [
           {
-            "name": "name",
+            "name": "a",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "A"
+            }
+          },
+          {
+            "name": "b",
             "in": "query",
             "required": true,
             "schema": {
               "type": "string",
-              "title": "Name"
+              "description": "必传",
+              "title": "B"
+            },
+            "description": "必传"
+          },
+          {
+            "name": "step",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "default": 2,
+              "title": "Step"
             }
           }
         ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OrderUser",
+                "description": "可选"
+              }
+            }
+          }
+        },
         "responses": {
           "200": {
             "description": "Successful Response",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/BaseResp_str_"
+                  "$ref": "#/components/schemas/BaseResp_dict_"
                 }
               }
             }
@@ -480,25 +637,14 @@
         }
       }
     },
-    "/mcp/echo/{text}": {
+    "/mcp/endpoint/request-dep": {
       "get": {
         "tags": [
           "MCP"
         ],
-        "summary": "Echo",
-        "description": "MCP 回显接口",
-        "operationId": "echo_mcp_echo__text__get",
-        "parameters": [
-          {
-            "name": "text",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "title": "Text"
-            }
-          }
-        ],
+        "summary": "Endpoint Request Dep",
+        "description": "endpoint 模式 + use_dep(Request)：MCP 调用报错。",
+        "operationId": "endpoint_request_dep_mcp_endpoint_request_dep_get",
         "responses": {
           "200": {
             "description": "Successful Response",
@@ -506,16 +652,6 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/BaseResp_dict_str__str__"
-                }
-              }
-            }
-          },
-          "422": {
-            "description": "Validation Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
                 }
               }
             }
@@ -528,16 +664,16 @@
         "tags": [
           "MCP"
         ],
-        "summary": "Mcp Bare Get",
-        "description": "MCP 顶层 FBV 接口",
-        "operationId": "mcp_bare_get_mcp_bare_get",
+        "summary": "Bare Endpoint",
+        "description": "顶层 FBV + endpoint 模式。",
+        "operationId": "bare_endpoint_mcp_bare_get",
         "parameters": [
           {
             "name": "q",
             "in": "query",
             "required": true,
             "schema": {
-              "type": "string",
+              "type": "integer",
               "title": "Q"
             }
           }
@@ -548,7 +684,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/BaseResp_dict_str__str__"
+                  "$ref": "#/components/schemas/BaseResp_dict_str__int__"
                 }
               }
             }
@@ -566,21 +702,224 @@
         }
       }
     },
-    "/mcp-fbv/get": {
+    "/mcp-fbv/endpoint": {
       "get": {
         "tags": [
           "MCP"
         ],
-        "summary": "Mcp Fbv Get",
-        "description": "MCP 链式 FBV 接口",
-        "operationId": "mcp_fbv_get_mcp_fbv_get_get",
+        "summary": "Fbv Endpoint",
+        "description": "链式 FBV + endpoint 模式。",
+        "operationId": "fbv_endpoint_mcp_fbv_endpoint_get",
+        "parameters": [
+          {
+            "name": "q",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Q"
+            }
+          }
+        ],
         "responses": {
           "200": {
             "description": "Successful Response",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/BaseResp_str_"
+                  "$ref": "#/components/schemas/BaseResp_dict_str__int__"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/mcp/route": {
+      "get": {
+        "tags": [
+          "MCP"
+        ],
+        "summary": "Route Mode",
+        "description": "CBV + route 模式：Depends、Request 与 Pydantic 模型由 HTTP 层解析。",
+        "operationId": "route_mode_mcp_route_get",
+        "parameters": [
+          {
+            "name": "a",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "A"
+            }
+          },
+          {
+            "name": "b",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "description": "必传",
+              "title": "B"
+            },
+            "description": "必传"
+          },
+          {
+            "name": "step",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "default": 2,
+              "title": "Step"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OrderUser",
+                "description": "可选"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BaseResp_dict_"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/mcp/route/request-dep": {
+      "get": {
+        "tags": [
+          "MCP"
+        ],
+        "summary": "Route Request Dep",
+        "description": "route 模式 + use_dep(Request)：MCP 调用正常。",
+        "operationId": "route_request_dep_mcp_route_request_dep_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BaseResp_dict_str__str__"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/mcp-bare-route": {
+      "get": {
+        "tags": [
+          "MCP"
+        ],
+        "summary": "Bare Route",
+        "description": "顶层 FBV + route 模式。",
+        "operationId": "bare_route_mcp_bare_route_get",
+        "parameters": [
+          {
+            "name": "q",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Q"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BaseResp_dict_str__int__"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/mcp-fbv/route": {
+      "get": {
+        "tags": [
+          "MCP"
+        ],
+        "summary": "Fbv Route",
+        "description": "链式 FBV + route 模式。",
+        "operationId": "fbv_route_mcp_fbv_route_get",
+        "parameters": [
+          {
+            "name": "q",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Q"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BaseResp_dict_str__int__"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
                 }
               }
             }
@@ -819,10 +1158,147 @@
           }
         }
       }
+    },
+    "/mcp/native/user/{user_id}": {
+      "get": {
+        "tags": [
+          "MCP"
+        ],
+        "summary": "Get User",
+        "description": "原生 @mcp.tool：同时保留 HTTP 路由。",
+        "operationId": "get_user_mcp_native_user__user_id__get",
+        "parameters": [
+          {
+            "name": "user_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "User Id"
+            }
+          },
+          {
+            "name": "position",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Position"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BaseResp_dict_str__str__"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
     "schemas": {
+      "BaseResp_bool_": {
+        "properties": {
+          "code": {
+            "type": "integer",
+            "title": "Code",
+            "default": 200
+          },
+          "msg": {
+            "type": "string",
+            "title": "Msg",
+            "default": "请求成功"
+          },
+          "data": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Data"
+          }
+        },
+        "type": "object",
+        "title": "BaseResp[bool]"
+      },
+      "BaseResp_dict_": {
+        "properties": {
+          "code": {
+            "type": "integer",
+            "title": "Code",
+            "default": 200
+          },
+          "msg": {
+            "type": "string",
+            "title": "Msg",
+            "default": "请求成功"
+          },
+          "data": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Data"
+          }
+        },
+        "type": "object",
+        "title": "BaseResp[dict]"
+      },
+      "BaseResp_dict_str__int__": {
+        "properties": {
+          "code": {
+            "type": "integer",
+            "title": "Code",
+            "default": 200
+          },
+          "msg": {
+            "type": "string",
+            "title": "Msg",
+            "default": "请求成功"
+          },
+          "data": {
+            "anyOf": [
+              {
+                "additionalProperties": {
+                  "type": "integer"
+                },
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Data"
+          }
+        },
+        "type": "object",
+        "title": "BaseResp[dict[str, int]]"
+      },
       "BaseResp_dict_str__str__": {
         "properties": {
           "code": {
@@ -949,6 +1425,55 @@
         },
         "type": "object",
         "title": "HTTPValidationError"
+      },
+      "ItemUpdateBody": {
+        "properties": {
+          "item_id": {
+            "type": "integer",
+            "title": "Item Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          }
+        },
+        "type": "object",
+        "required": [
+          "item_id",
+          "name"
+        ],
+        "title": "ItemUpdateBody"
+      },
+      "OrderUser": {
+        "properties": {
+          "id": {
+            "type": "integer",
+            "title": "Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "age": {
+            "type": "integer",
+            "title": "Age"
+          },
+          "friends": {
+            "items": {
+              "type": "integer"
+            },
+            "type": "array",
+            "title": "Friends"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "age",
+          "friends"
+        ],
+        "title": "OrderUser"
       },
       "UserDTO": {
         "properties": {

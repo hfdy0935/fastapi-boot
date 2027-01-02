@@ -1,4 +1,4 @@
-from fastapi_boot.core import Injectable
+from fastapi_boot import Injectable
 
 
 @Injectable
@@ -11,3 +11,10 @@ class ItemService:
 
     def name(self, item_id: int) -> str:
         return self.items[item_id]
+
+    def rename(self, item_id: int, name: str) -> str:
+        self.items[item_id] = name
+        return name
+
+    def remove(self, item_id: int) -> bool:
+        return self.items.pop(item_id, None) is not None

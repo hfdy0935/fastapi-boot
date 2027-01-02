@@ -273,7 +273,7 @@ class Select(Sql):
             **kwds (Any): 填充`{参数名}`占位符的值，会按参数化查询绑定
 
         Returns:
-            `PM | TM | list[PM] | list[TM] | None | list[dict]`: _description_
+            `PM | TM | list[PM] | list[TM] | None | list[dict]`: 按期望类型映射后的查询结果
         """
 
         async def func(): ...
@@ -324,10 +324,10 @@ class Select(Sql):
         """
 
         Args:
-            func (`Callable[P, Coroutine[Any, Any, PM  |  list[PM]  |  TM  |  list[TM]  |  list[dict]  |  None]] | None`): _description_
+            func (`Callable[P, Coroutine[Any, Any, PM  |  list[PM]  |  TM  |  list[TM]  |  list[dict]  |  None]] | None`): 装饰的查询函数
 
         Returns:
-            `Callable[P, Coroutine[Any, Any, PM | list[PM] | TM | list[TM] | list[dict] | None]]`: _description_
+            `Callable[P, Coroutine[Any, Any, PM | list[PM] | TM | list[TM] | list[dict] | None]]`: 按返回注解映射结果的查询函数
         """
         anno = func.__annotations__.get('return')
         super_wrapper = super().__call__(
@@ -386,10 +386,10 @@ class Insert(Sql):
         """
 
         Args:
-            func (`Callable[P, Coroutine[Any, Any, None  |  int]]`): _description_
+            func (`Callable[P, Coroutine[Any, Any, None  |  int]]`): 装饰的写操作函数
 
         Returns:
-            `Callable[P, Coroutine[Any, Any, int]]`: _description_
+            `Callable[P, Coroutine[Any, Any, int]]`: 返回受影响行数的写操作函数
         """
         super_wrapper = super().__call__(
             cast(

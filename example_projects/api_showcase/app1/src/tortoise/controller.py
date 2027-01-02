@@ -1,6 +1,6 @@
 from typing import Annotated
 from fastapi import Query
-from fastapi_boot.core import Controller, Get, Post, Put, Delete
+from fastapi_boot import Controller, Get, Post, Put, Delete
 from shared import BaseResp
 from .service import UserService
 from .model import UserDTO, UserVO

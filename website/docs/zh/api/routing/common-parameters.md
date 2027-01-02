@@ -56,14 +56,7 @@ class UserController:
 
 ## 返回值
 
-装饰器返回**原函数本身**，不修改函数签名；它只把路由配置记录到函数上。类视图与模块顶层函数的路由在 `provide_app(...)` 时挂载；链式调用在装饰时先挂到 `Controller` 实例，再由 `provide_app` 把它包含进 app。
-
-## 实现原理
-
-- 装饰器只把路由配置记录到函数上并返回原函数，不改变函数签名。
-- 类视图方法由 `provide_app(controllers=[...])` 统一挂载；模块顶层函数也必须传入 `provide_app(controllers=[...])` 才会挂载。
-- 链式调用（如 `@Controller('/api').get('/ping')`）在装饰时先挂到 Controller 实例，再由 `provide_app` 把它包含进 app。
-- 未知关键字参数原样透传给 `APIRoute`。
+装饰器返回**原函数本身**，不修改函数签名；路由挂在 `provide_app(controllers=[...])` 时注册。
 
 ## 示例
 
@@ -85,5 +78,5 @@ class UploadController:
 
 ## 注意
 
-- 路径参数写法遵循 Starlette，如 `/{item_id}`；动态段与中间件路径匹配存在已知限制，见[中间件匹配规则](/guide/middleware#匹配规则)。
+- 路径参数写法遵循 Starlette，如 `/{item_id}`。
 - 路由级请求体限制参数未设置时继承 Controller / app 的配置，路由级显式设置可覆盖。

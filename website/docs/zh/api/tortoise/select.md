@@ -58,7 +58,7 @@ async def query_users(age: int) -> list[UserVO]:
 ### 3. DAO 类方法装饰器
 
 ```python
-from fastapi_boot.core import Injectable
+from fastapi_boot import Injectable
 
 @Injectable
 class UserDao:
@@ -68,17 +68,9 @@ class UserDao:
         ...
 ```
 
-## 实现原理
-
-- `Select` 继承 `Sql`，在装饰时读取函数的 `return` 注解；直接调用 `execute(expect, ...)` 时把 `expect` 作为临时函数的 `return` 注解，因此两种写法的映射逻辑一致。
-- 先复用 `Sql` 的参数绑定与执行流程拿到 `list[dict]` 结果，再按注解映射：
-  - 注解省略、`list` 或 `list[dict]`：直接返回 `list[dict]`；
-  - `list[T]`：逐条构造 `T(**row)`，无结果时返回 `[]`；
-  - `T`（`BaseModel` / `Model`）：有结果时返回 `T(**rows[0])`，无结果时返回 `None`；若结果多于一条会发出告警并只取第一条。
-- 异常行为：返回注解为联合类型（`T | None` / `Optional[T]`）时运行时抛 `TypeError`；SQL 解析、占位符求值与数据库异常行为同 [Sql](./sql#实现原理)。
-
 ## 注意
 
 - 单行类型但查到多条时，会 `warn` 并只返回第一条；未查到时返回 `None`。
 - 返回注解必须是具体类型（`UserVO` 或 `list[UserVO]`），**不要写 `UserVO | None` 或 `Optional[UserVO]`**，否则运行时会抛 `TypeError`；是否为 `None` 由运行时结果决定。
 - `.fill` 与 SQL 占位符规则同 [Sql](./sql)：`fill` 禁止用于用户输入。
+- SQL 解析、占位符求值与数据库异常行为同 [Sql](./sql)。

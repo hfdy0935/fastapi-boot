@@ -8,7 +8,11 @@ import {
 } from 'react';
 import { ApiDebugPanel } from './ApiDebugPanel';
 import { DependencyGraphModal } from './dependencyGraph';
-import { EXAMPLE_PROJECTS, type ExampleProjectId } from '../data/exampleProjects';
+import {
+  EXAMPLE_PROJECTS,
+  type ExampleProjectId,
+  type McpToolConfig,
+} from '../data/exampleProjects';
 import type { Operation } from './debugPanel/types';
 import { CodeViewer } from './exampleBrowser/CodeViewer';
 import { FileTree } from './exampleBrowser/FileTree';
@@ -46,7 +50,17 @@ export function ExampleBrowser({
 }) {
   const t = labels[lang];
   const projectConfig = EXAMPLE_PROJECTS[project];
-  const files = projectConfig.files as FileEntry[];
+  // files.json 里只有路径清单；代码内容在构建期由 import.meta.glob 从示例源码读取
+  const files = useMemo<FileEntry[]>(
+    () => {
+      const contentMap = new Map(projectConfig.snippets.map((s) => [s.path, s.content]));
+      return projectConfig.files.map((f) => ({
+        path: f.path,
+        content: contentMap.get(f.path) ?? '',
+      }));
+    },
+    [projectConfig],
+  );
   const tree = useMemo(() => buildTree(files), [files]);
   const contentMap = useMemo(() => new Map(files.map((f) => [f.path, f.content])), [files]);
 
@@ -109,7 +123,9 @@ export function ExampleBrowser({
     const el = ebRef.current;
     if (!el) return;
     const compute = () => {
-      if (!window.matchMedia('(min-width: 1201px)').matches) {
+      // 只在 >1480px 宽屏下撑满视口高度；≤1480px 时调试面板落在代码区下方，
+      // 高度由 CSS 断点固定，此时内联高度会把下方内容裁掉且无法滚动
+      if (!window.matchMedia('(min-width: 1481px)').matches) {
         setFillHeight(undefined);
         return;
       }
@@ -167,6 +183,23 @@ export function ExampleBrowser({
     setCodeTarget(line ? { startLine: line, endLine: line } : null);
     setTreeOpen(false);
     setGraphOpen(false);
+  };
+
+  const openMcpToolCode = (appKey: string, tool: McpToolConfig) => {
+    const location =
+      tool.location ?? projectConfig.endpointMap[appKey]?.[tool.httpKey ?? ''];
+    if (!location) return;
+    setExpanded((prev) => {
+      const next = new Set(prev);
+      const parts = location.file.split('/');
+      for (let i = 1; i < parts.length; i++) {
+        next.add(parts.slice(0, i).join('/'));
+      }
+      return next;
+    });
+    setSelected(location.file);
+    setCodeTarget({ startLine: location.startLine, endLine: location.endLine });
+    setTreeOpen(false);
   };
 
   const openEndpointCode = (appKey: string, op: Operation) => {
@@ -256,6 +289,7 @@ export function ExampleBrowser({
           graphMap={projectConfig.graphMap}
           onOpenCode={openEndpointCode}
           onOpenFile={openGraphNodeFile}
+          onOpenMcpCode={openMcpToolCode}
         />
       )}
       {graphOpen && (

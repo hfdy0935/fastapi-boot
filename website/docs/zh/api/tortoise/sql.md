@@ -55,7 +55,7 @@ async def get_user_by_id(id: int):
 ### 3. DAO 类方法装饰器
 
 ```python
-from fastapi_boot.core import Injectable
+from fastapi_boot import Injectable
 
 @Injectable
 class UserDao:
@@ -93,16 +93,11 @@ DAO 方法装饰器同理，`{name}` 取方法参数（如 `async def get_by_nam
 
 `.fill()` 必须在首次装饰/执行之前调用，之后再改 `{...}` 不会生效。
 
-## 实现原理
-
-- `Sql` 构造时保存 `strip()` 后的 SQL，并用正则匹配 `{...}` 占位符；**首次调用**（装饰器包装或 `execute`）时才把 `{...}` 按数据库方言替换为占位符（SQLite `?`、MySQL/PG `%s`、PostgreSQL 再转为 `$1`、`$2`…），之后复用已格式化的 SQL，不会重复解析。
-- `fill` 直接用 `str.replace` 替换结构占位符；业务值由函数参数或 `execute(**kwds)` 收集，占位符表达式（如 `dto.id`、`self.name`、`age + 1`、`ids[0]`）以函数/方法参数（含 `self`）为命名空间用 `eval` 求值（可写任意 Python 表达式，访问不到模块级全局变量），结果作为参数列表传给 Tortoise 连接的 `execute_query`，由驱动做参数化绑定。
-- `execute(**kwds)` 内部借助临时函数签名复用与装饰器相同的执行路径，因此直接调用与装饰器写法行为一致。
-- 返回值来自 Tortoise `execute_query` 的 `(影响行数, 结果行)`；SQLite 下结果行会逐条转为 `dict`。
-- 异常行为：Tortoise 连接未初始化或 `connection_name` 不存在时由 Tortoise 抛错；占位符表达式引用不存在的参数或求值失败时会抛异常；数据库执行异常原样向上抛出。
-
 ## 注意
 
 - `{...}` 占位符会按数据库方言自动转换为占位符（SQLite `?`、MySQL/PG `%s`、PostgreSQL `$1`…），执行时值走参数化绑定，可防注入。
+- 占位符表达式（如 `dto.id`、`self.name`、`age + 1`）以函数/方法参数（含 `self`）为命名空间求值，访问不到模块级全局变量。
 - `.fill` 是无转义的直接替换，**禁止用于用户输入**，只能用于表名、字段名等结构。
+- 查询 SQL 与占位符在首次调用时解析并复用，不会重复解析。
+- 连接未初始化或 `connection_name` 不存在时由 Tortoise 抛错；占位符表达式求值失败时直接抛异常。
 - `Select` 的返回值映射规则见 [Select](/api/tortoise/select)；`Insert` / `Update` / `Delete` 始终返回受影响行数，见 [Insert](/api/tortoise/insert)。

@@ -11,7 +11,7 @@
 ```python
 from collections.abc import Callable
 from fastapi import Request
-from fastapi_boot.core import Controller, Get, use_http_middleware
+from fastapi_boot import Controller, Get, use_http_middleware
 
 
 async def log_middleware(request: Request, call_next: Callable):
@@ -45,7 +45,7 @@ class MiddlewareController:
 ```python
 from collections.abc import Callable, Coroutine
 from fastapi import WebSocket
-from fastapi_boot.core import Controller, WS, use_ws_middleware
+from fastapi_boot import Controller, WS, use_ws_middleware
 
 
 async def auth_middleware(
@@ -82,7 +82,7 @@ class ChatController:
 ```python
 from collections.abc import Callable
 from fastapi import Request
-from fastapi_boot.core import Controller, Get, Prefix, use_http_middleware
+from fastapi_boot import Controller, Get, Prefix, use_http_middleware
 
 
 async def check_token(request: Request, call_next: Callable):
@@ -114,7 +114,7 @@ class AdminController:
 
 ## 匹配规则
 
-层 HTTP 中间件按**最终路径 + 请求方法**精确匹配，且不区分路由属于哪个 Controller；带路径参数的路由当前不生效，重复的 `url + method` 会双重生效。完整规则与规避方式见 [use_http_middleware API](/api/middleware/http#匹配规则)；WebSocket 中间件按连接生效，参数化 WS 路由正常，见 [use_ws_middleware API](/api/middleware/ws#注意)。
+层 HTTP 中间件按**最终路径 + 请求方法**精确匹配，且不区分路由属于哪个 Controller；重复的 `url + method` 会双重生效。完整规则见 [use_http_middleware API](/api/middleware/http#匹配规则)；WebSocket 中间件按连接生效，参数化 WS 路由正常，见 [use_ws_middleware API](/api/middleware/ws#注意)。
 
 ## 最佳实践
 
@@ -128,6 +128,6 @@ class AdminController:
 
 - [公共依赖](/guide/common-dependency)：相同的按层隔离规则
 - [子应用](/guide/subapp)：多应用挂载与路径匹配
-- [中间件 API](/api/middleware/http)：`use_http_middleware` 参数、匹配规则与实现原理
+- [中间件 API](/api/middleware/http)：`use_http_middleware` 参数与匹配规则
 - [WebSocket 中间件 API](/api/middleware/ws)：`use_ws_middleware` 参数与行为边界
 - [所有 API](/api/#中间件)：`use_http_middleware`、`use_ws_middleware` 参数

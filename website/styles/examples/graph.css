@@ -23,6 +23,7 @@
   --eb-graph-text: #1f2329;
   --eb-graph-muted: #6b7280;
   --eb-graph-faint: #9aa0aa;
+  --eb-graph-hover: #e8eaee;
   --eb-graph-canvas: #fbfbfd;
   --eb-graph-grid: rgba(31, 35, 41, 0.09);
   --eb-graph-app: #0f766e;
@@ -57,6 +58,7 @@ html.dark .eb-graph-modal {
   --eb-graph-text: #d7d7e0;
   --eb-graph-muted: #8b8b9c;
   --eb-graph-faint: #858585;
+  --eb-graph-hover: #4a4a4d;
   --eb-graph-canvas: #111117;
   --eb-graph-grid: rgba(255, 255, 255, 0.07);
   --eb-graph-app: #2dd4bf;
@@ -274,24 +276,25 @@ html.dark .eb-graph-modal {
   height: 13px;
 }
 
+/* 与 JSON Schema 弹窗的关闭按钮一致：无边框、悬停浅底 */
 .eb-graph-close {
   flex: none;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 30px;
-  height: 30px;
+  width: 24px;
+  height: 24px;
   padding: 0;
-  border: 1px solid var(--eb-graph-border);
-  border-radius: 8px;
+  border: 0;
+  border-radius: 6px;
   background: transparent;
   color: var(--eb-graph-muted);
   cursor: pointer;
 }
 
 .eb-graph-close:hover {
-  border-color: var(--eb-graph-controller);
-  color: var(--eb-graph-controller);
+  background: var(--eb-graph-hover);
+  color: var(--eb-graph-text);
 }
 
 .eb-graph-close svg {

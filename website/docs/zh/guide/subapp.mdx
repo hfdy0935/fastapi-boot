@@ -21,10 +21,10 @@ import { ExampleBrowser } from '../../../components/ExampleBrowser';
 根应用也可以交给 `provide_app` 统一组装（根应用自身的 Controller 与子应用可以共存）：
 
 ```python
-from fastapi_boot.core import provide_app
+from fastapi_boot import provide_app
 from src.app1.app import app as app1
 
-app = provide_app(controllers=[RootController])
+app, _ = provide_app(controllers=[RootController])
 app.mount('/app1', app1)
 ```
 
@@ -32,7 +32,6 @@ app.mount('/app1', app1)
 
 - 子应用内 `@Controller('/user')` + `@Get()` 的完整外部路径是 `/app1/user`（`app2` 的 `@Controller('/order')` 为 `/app2/order`）。
 - 子应用上声明的[中间件](/guide/middleware)按**子应用内部路径**匹配，挂载前缀（此处 `/app1`）不影响匹配，静态路由实测 `/app1/user` 能正确命中。
-- 已知限制：带路径参数的路由（`/user/{name}`）层中间件不会命中，详见[中间件匹配规则](/guide/middleware#匹配规则)。
 
 ## MCP 端点
 
@@ -43,7 +42,7 @@ app.mount('/app1', app1)
 | `app.mount('/app1', app1)` | `/app1/mcp` |
 | `app.mount('/app2', app2)` | `/app2/mcp` |
 
-因此多个业务子应用可以各自暴露独立的 MCP 服务，工具集天然隔离；同一子应用内的多个 `@MCPTool()` 共享该子应用的同一个 FastMCP 实例。若希望统一在根应用暴露，可把工具集中在一个应用，或按 [provide_app](/api/application/provide-app) 的 `mcp` 参数说明在根应用注入共享实例（注意 `mount` 子应用的端点与根端点是分开的）。工具注册与端点细节见 [MCP 工具](/guide/mcp)。
+因此多个业务子应用可以各自暴露独立的 MCP 服务，工具集天然隔离；同一子应用内的多个 `@MCPTool.endpoint()` / `@MCPTool.route()` 共享该子应用的同一个 FastMCP 实例。若希望统一在根应用暴露，可把工具集中在一个应用，或按 [provide_app](/api/application/provide-app) 的 `mcp` 参数说明在根应用注入共享实例（注意 `mount` 子应用的端点与根端点是分开的）。工具注册与端点细节见 [MCP 工具](/guide/mcp)。
 
 ## 依赖共享：进程级容器
 
@@ -51,7 +50,7 @@ DI 容器是**进程级单例**，与 app 实例无关。子应用里注册的 B
 
 ```python
 # src/app1/service.py
-from fastapi_boot.core import Injectable
+from fastapi_boot import Injectable
 
 
 @Injectable
@@ -62,7 +61,7 @@ class UserService:
 
 ```python
 # src/app2/controller.py
-from fastapi_boot.core import Controller, Get
+from fastapi_boot import Controller, Get
 from src.app1.service import UserService
 
 

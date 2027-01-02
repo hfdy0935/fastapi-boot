@@ -12,7 +12,7 @@ from fastapi.responses import JSONResponse
 from fastapi.routing import APIRoute
 from fastapi.types import IncEx
 from fastapi.utils import generate_unique_id
-from starlette.routing import BaseRoute
+from starlette.routing import BaseRoute, compile_path
 
 T = TypeVar('T')
 HttpStrMethod = Literal[
@@ -27,7 +27,7 @@ HttpStrMethod = Literal[
     'PATCH',
 ]
 LowerHttpMethod = [m.value.lower() for m in list(HTTPMethod)]
-
+MCPToolFlag = Literal['endpoint', 'route', None]
 
 # -------------------------------------------------- request params -------------------------------------------------- #
 
@@ -182,13 +182,14 @@ class WebSocketRouteItem:
 @dataclass
 class EndpointRouteRecord:
     record: BaseHttpRouteItem | WebSocketRouteItem
+    controller_prefix: str = ''
     category: Literal[
         'ClassControllerNormalEndpoint',
         'TopLevelEndpoint',
         'ClassControllerSingleEndpoint',
         'WebSocket',
     ] = 'ClassControllerNormalEndpoint'
-    is_mcp_tool: bool = False
+    mcp_tool_flag: MCPToolFlag = None
     mcp_tool_params: dict = field(default_factory=dict)
 
 
@@ -206,6 +207,31 @@ class PrefixRouteRecord(Generic[T]):
 
 
 # ---------------------------------------------------- record ---------------------------------------------------- #
+
+
+def is_path_method_match(item1: dict, item2: dict):
+    """判断两个路由记录的 path 和 method 是否匹配，支持路径参数模板。"""
+    path1 = item1.get('path')
+    path2 = item2.get('path')
+    method1: str = item1.get('method', '').upper()
+    method2: str = item2.get('method', '').upper()
+    if method1 != method2:
+        return False
+    if path1 == path2:
+        return True
+
+    for template, actual in ((path1, path2), (path2, path1)):
+        if template and actual and '{' in template:
+            try:
+                path_regex, _, _ = compile_path(template)
+            except ValueError:
+                continue
+            match = path_regex.match(actual)
+            if match and match.end() == len(actual):
+                return True
+    return False
+
+
 @dataclass
 class UseMiddlewareRecord:
     """use_middleware record in controller"""
@@ -230,7 +256,13 @@ class UseMiddlewareRecord:
             scope_path = request.scope.get('path', '').replace(
                 request.scope.get('root_path', ''), ''
             )
-            if (scope_path, request.method) in self.http_urls_methods:
+            if any(
+                is_path_method_match(
+                    {'path': scope_path, 'method': request.method},
+                    {'path': p1, 'method': m1},
+                )
+                for p1, m1 in self.http_urls_methods
+            ):
                 for func in self.http_dispatches:
                     # "call_next" default param ==> save call_next of each loop to avoid "maximum recursion depth exceeded".
                     # "func" default params ==> save "func" of each loop to avoid repeatation of last func.

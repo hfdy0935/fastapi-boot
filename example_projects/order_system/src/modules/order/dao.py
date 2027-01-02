@@ -1,4 +1,4 @@
-from fastapi_boot.core import Injectable
+from fastapi_boot import Injectable
 from fastapi_boot.tortoise_utils import Insert, Select, Update
 from src.shared.models import Order
 from src.modules.order.schema import OrderCreate, OrderVO

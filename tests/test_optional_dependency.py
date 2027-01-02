@@ -4,6 +4,7 @@ import textwrap
 
 
 def test_core_works_without_fastmcp():
+    """没有安装 fastmcp 时核心功能仍可用（mcp 为可选依赖），且不会提前 import fastmcp。"""
     code = textwrap.dedent(
         """
         import sys
@@ -23,7 +24,7 @@ def test_core_works_without_fastmcp():
         sys.meta_path.insert(0, BlockFastMCP())
 
         from fastapi import FastAPI
-        from fastapi_boot.core import Controller, Get, provide_app
+        from fastapi_boot import Controller, Get, provide_app
 
         @Controller('/unit-optional')
         class OptionalController:
@@ -31,8 +32,9 @@ def test_core_works_without_fastmcp():
             def ping(self):
                 return 'pong'
 
-        app = provide_app(controllers=[OptionalController])
+        app, mcp = provide_app(controllers=[OptionalController])
         assert isinstance(app, FastAPI)
+        assert mcp is None
 
         try:
             from fastapi_boot.mcp_utils import MCPTool
@@ -42,11 +44,11 @@ def test_core_works_without_fastmcp():
             raise AssertionError('mcp_utils should require fastmcp')
 
         try:
-            from fastapi_boot.core import MCPTool
+            from fastapi_boot import MCPTool
         except ImportError:
             pass
         else:
-            raise AssertionError('core should not export MCPTool')
+            raise AssertionError('fastapi_boot root should not import fastmcp')
 
         print('ok')
         """

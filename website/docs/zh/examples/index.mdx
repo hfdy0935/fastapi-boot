@@ -6,7 +6,7 @@ import { ExampleBrowser } from '../../../components/ExampleBrowser';
 - 依赖注入：`@Injectable`（含命名注册）、`@Bean`、`inject`、类属性/构造注入与 `use_dep`
 - HTTP / WebSocket 中间件，以及 `@Prefix` 块内中间件的按层隔离
 - 子应用 `mount`、`RegisterTortoise` lifespan、自定义 FastMCP 实例
-- MCP 工具集中在 `mcp` 目录（`@MCPTool` 与原生 `@mcp.tool`）
+- MCP 工具集中在 app1 的 `mcp` 目录（`@MCPTool.endpoint`、`@MCPTool.route` 与原生 `@mcp.tool`）
 - Tortoise 原生 SQL：`Sql`、`Select`、`Insert`、`Update`、`Delete`、参数化绑定与返回映射
 - 所有 HTTP 接口统一使用 `BaseResp` 包装并声明 `response_model`
 

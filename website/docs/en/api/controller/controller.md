@@ -36,7 +36,7 @@ Beyond the parameters below, all other `APIRouter` parameters are passed through
 
 | Parameter                  | Type                                     | Default                         | Description                                                                                |
 | -------------------------- | ---------------------------------------- | ------------------------------- | ------------------------------------------------------------------------------------------ |
-| `prefix`                   | `str`                                    | `''`                            | Path prefix; must not end with `/` (Starlette rejects it) — see [path assembly rules](/en/api/controller/prefix#path-assembly-rules-and-verified-edge-cases) |
+| `prefix`                   | `str`                                    | `''`                            | Path prefix; must not end with `/` (Starlette rejects it) — see [Prefix](/en/api/controller/prefix) |
 | `tags`                     | `list[str \| Enum] \| None`             | `None`                          | OpenAPI tags for the group                                                                 |
 | `dependencies`             | `Sequence[Depends] \| None`              | `None`                          | Native FastAPI dependencies for the group                                                  |
 | `default_response_class`   | `type[Response]`                         | `Default(JSONResponse)`         | Default response class                                                                     |
@@ -50,9 +50,38 @@ Beyond the parameters below, all other `APIRouter` parameters are passed through
 
 Instance methods (`.get`, `.post`, `.api_route`, etc.) accept the same parameters as FastAPI route decorators, plus `route_class_override`.
 
+## Chained methods (single-endpoint use)
+
+On a `Controller(...)` instance you can chain the following methods to decorate a single top-level function (no `self`); they are equivalent to the same-named route decorators:
+
+| Method                            | Equivalent decorator       | Description                                 |
+| --------------------------------- | -------------------------- | ------------------------------------------- |
+| `.get(path, ...)`                 | `@Get(...)`                | GET route                                   |
+| `.post(path, ...)`                | `@Post(...)`               | POST route                                  |
+| `.put(path, ...)`                 | `@Put(...)`                | PUT route                                   |
+| `.delete(path, ...)`              | `@Delete(...)`             | DELETE route                                |
+| `.head(path, ...)`                | `@Head(...)`               | HEAD route                                  |
+| `.patch(path, ...)`               | `@Patch(...)`              | PATCH route                                 |
+| `.options(path, ...)`             | `@Options(...)`            | OPTIONS route                               |
+| `.trace(path, ...)`               | `@Trace(...)`              | TRACE route                                 |
+| `.api_route(path, methods=[...])` | `@Req(...)`                | Generic route; `methods` selects HTTP verbs |
+| `.websocket(path, ...)`           | `@WS(...)`                 | WebSocket route (`.websocket_route()` also works) |
+
+The final path is the `Controller` `prefix` + the decorated path. The decorated function is a plain function without `self`, so class-level capabilities (`use_dep`, `use_http_middleware`, attribute injection) are unavailable. The function still has to be passed to `provide_app(controllers=[...])` to be mounted.
+
+```python
+@Controller('/api').get('/ping')
+def ping():
+    return 'pong'
+
+@Controller('/items').api_route('/{item_id}', methods=['GET', 'DELETE'])
+def item(item_id: int):
+    ...
+```
+
 ## Return value
 
-- When decorating a class: the **original class**; its methods and `@Prefix` blocks are recursively parsed, an instance is created and mounting tasks are registered.
+- When decorating a class: the **original class**; its methods and `@Prefix` blocks are recursively parsed and an instance is created at decoration time.
 - In chained use: a function decorator; after decoration it returns the **original function**.
 
 In both cases the class or function must be passed to `provide_app(controllers=[...])` to mount on the app.
@@ -60,7 +89,7 @@ In both cases the class or function must be passed to `provide_app(controllers=[
 ## Example
 
 ```python
-from fastapi_boot.core import Controller, Get
+from fastapi_boot import Controller, Get
 
 # Decorate a class (multiple endpoints)
 @Controller('/user', tags=['users'])
@@ -76,10 +105,6 @@ class UserController:
 def ping():
     return 'pong'
 ```
-
-## Implementation principle
-
-When decorating a class, `@Controller` immediately walks its members: route methods are recorded as mount tasks, nested `@Prefix` classes are processed recursively, and attribute injection, `use_dep` and middleware declarations are registered on the instance; actual route registration is deferred until `provide_app(controllers=[...])`. The chained form `@Controller('/api').get(...)` registers the function on the Controller instance at decoration time, and `provide_app` mounts it together.
 
 ## Notes
 

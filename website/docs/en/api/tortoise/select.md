@@ -58,7 +58,7 @@ async def query_users(age: int) -> list[UserVO]:
 ### 3. DAO method decorator
 
 ```python
-from fastapi_boot.core import Injectable
+from fastapi_boot import Injectable
 
 @Injectable
 class UserDao:
@@ -68,15 +68,6 @@ class UserDao:
     async def older_than(self, age: int) -> list[UserVO]:
         ...
 ```
-
-## How it works
-
-- `Select` subclasses `Sql` and reads the function's `return` annotation at decoration time; direct calls to `execute(expect, ...)` set `expect` as the temporary function's `return` annotation, so both forms share the same mapping logic.
-- It reuses `Sql`'s parameter binding and execution to obtain `list[dict]` rows, then maps by annotation:
-  - Annotation omitted, `list`, or `list[dict]`: returns `list[dict]` as-is;
-  - `list[T]`: constructs `T(**row)` for each row, returning `[]` when empty;
-  - `T` (`BaseModel` / `Model`): returns `T(**rows[0])` when present or `None` when empty; multiple rows emit a warning and only the first is used.
-- Exception behavior: union return annotations (`T | None` / `Optional[T]`) raise `TypeError` at runtime; SQL parsing, placeholder evaluation and database exceptions behave as in [Sql](./sql#how-it-works).
 
 ## Notes
 

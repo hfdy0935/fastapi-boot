@@ -56,14 +56,7 @@ class UserController:
 
 ## Return value
 
-The decorator returns the **original function** without changing its signature; it only records the route configuration on the function. Class views and module-level functions are mounted by `provide_app(...)`; a chained call first registers on the `Controller` instance at decoration time, and `provide_app` then includes it into the app.
-
-## Implementation principle
-
-- Decorators only record route configuration on the function and return the original function; the signature is unchanged.
-- Class-view methods are mounted by `provide_app(controllers=[...])`; module-level functions must also be passed to `provide_app(controllers=[...])` to be mounted.
-- A chained call (e.g. `@Controller('/api').get('/ping')`) first registers on the Controller instance at decoration time, and `provide_app` then includes it into the app.
-- Unknown keyword arguments are passed through to `APIRoute`.
+The decorator returns the **original function** without changing its signature; routes are registered when passed to `provide_app(controllers=[...])`.
 
 ## Example
 
@@ -85,5 +78,5 @@ class UploadController:
 
 ## Caveats
 
-- Path parameters use Starlette syntax such as `/{item_id}`; dynamic segments have a known middleware-matching limitation — see [matching rules](/en/guide/middleware#matching-rules).
+- Path parameters use Starlette syntax such as `/{item_id}`.
 - An unset route-level body-limit parameter inherits the Controller/app configuration; an explicit route-level value overrides it.

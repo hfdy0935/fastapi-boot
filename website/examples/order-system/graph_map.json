@@ -2,7 +2,7 @@
   "nodes": {
     "__app__:order": {
       "file": "src/app.py",
-      "line": 11
+      "line": 12
     },
     "src/modules/menu/controller.py::MenuController": {
       "file": "src/modules/menu/controller.py",

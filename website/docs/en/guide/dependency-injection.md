@@ -21,7 +21,7 @@ The container itself is the framework-owned process-wide singleton registry (a `
 Decorate a class to register **an instance** of it:
 
 ```python
-from fastapi_boot.core import Injectable
+from fastapi_boot import Injectable
 
 
 @Injectable
@@ -42,7 +42,7 @@ See the [Injectable API](/en/api/di/injectable) for the full signature and behav
 Decorate a factory function to register its **return value**. The return annotation is mandatory; otherwise decoration raises `AssertionError`:
 
 ```python
-from fastapi_boot.core import Bean
+from fastapi_boot import Bean
 
 
 class User:
@@ -70,7 +70,7 @@ An attribute with **only an annotation and no assignment** participates automati
 
 ```python
 from typing import Annotated
-from fastapi_boot.core import Bean, Controller, Get, Injectable
+from fastapi_boot import Bean, Controller, Get, Injectable
 
 
 class User:
@@ -112,7 +112,7 @@ Use when you want explicit control over construction. Parameters without default
 
 ```python
 from typing import Annotated
-from fastapi_boot.core import Bean, Injectable
+from fastapi_boot import Bean, Injectable
 
 
 class User:
@@ -142,7 +142,7 @@ class UserService:
 
 ```python
 from typing import Annotated
-from fastapi_boot.core import Bean, Injectable
+from fastapi_boot import Bean, Injectable
 
 
 class Book:
@@ -171,7 +171,7 @@ class Library:
 Ask the container at any time, without decorators:
 
 ```python
-from fastapi_boot.core import inject
+from fastapi_boot import inject
 
 service = inject(UserService)
 admin = inject(User, 'admin')

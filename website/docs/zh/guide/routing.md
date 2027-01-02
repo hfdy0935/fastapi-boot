@@ -17,7 +17,7 @@
 直接装饰**模块顶层**函数，路径不带 Controller 前缀。
 
 ```python
-from fastapi_boot.core import Get, provide_app
+from fastapi_boot import Get, provide_app
 
 
 @Get('/ping')
@@ -25,7 +25,7 @@ def ping():
     return 'pong'
 
 
-app = provide_app(controllers=[ping])
+app, _ = provide_app(controllers=[ping])
 ```
 
 ### 方式二：挂在 Controller 实例上（链式 FBV）
@@ -33,7 +33,7 @@ app = provide_app(controllers=[ping])
 单个函数接口，通过 Controller 挂载，可携带前缀。
 
 ```python
-from fastapi_boot.core import Controller, provide_app
+from fastapi_boot import Controller, provide_app
 
 
 @Controller('/api').get('/ping')
@@ -41,7 +41,7 @@ def ping():
     return 'pong'
 
 
-app = provide_app(controllers=[ping])
+app, _ = provide_app(controllers=[ping])
 ```
 
 最终路径是 `/api/ping`。`.get` / `.post` / `.put` / `.delete` / `.head` / `.patch` / `.trace` / `.options` 与同名装饰器等价；`.api_route(...)`、`.websocket(...)` 也可用。
@@ -52,7 +52,7 @@ app = provide_app(controllers=[ping])
 
 ```python
 from pydantic import BaseModel
-from fastapi_boot.core import Controller, Get, Post, provide_app
+from fastapi_boot import Controller, Get, Post, provide_app
 
 
 class UserDTO(BaseModel):
@@ -70,7 +70,7 @@ class UserController:
         return dto
 
 
-app = provide_app(controllers=[UserController])
+app, _ = provide_app(controllers=[UserController])
 ```
 
 - 只有类视图的方法有 `self`，框架自动传入实例；方式一、方式二是普通函数，没有 `self`，无法使用声明在类属性上的 `use_dep` 公共依赖、`use_http_middleware` 按层中间件等能力（函数参数里的原生 `Depends`、app 级中间件不受影响）。类视图方法不写 `self` 也能工作，但拿不到实例状态。
@@ -96,7 +96,7 @@ app = provide_app(controllers=[UserController])
 让一个路径同时响应多个方法时，用 `Req`（或 `api_route`）指定 `methods`：
 
 ```python
-from fastapi_boot.core import Controller, Req
+from fastapi_boot import Controller, Req
 
 @Controller('/item')
 class ItemController:
@@ -116,7 +116,7 @@ class ItemController:
 `@Prefix` 在 Controller 内部划分路由块，可以任意层嵌套，前缀按层级拼接：
 
 ```python
-from fastapi_boot.core import Controller, Get, Prefix
+from fastapi_boot import Controller, Get, Prefix
 
 @Controller('/admin')
 class AdminController:
@@ -134,7 +134,7 @@ class AdminController:
 1. **加公共前缀**，任意层嵌套；
 2. **按层隔离配置**：`use_dep`、中间件、类属性注入只作用于声明所在的那一层，内外层互不影响。每层是独立的类，内层拿不到外层 Controller 的属性，需要时在内层重新声明。
 
-无参 `@Prefix()` 只隔离配置、不增加路径。完整示例（含 `use_dep` 与类属性注入）与路径拼接规则矩阵见 [Prefix](/api/controller/prefix#路径拼接规则与实测边界)。
+无参 `@Prefix()` 只隔离配置、不增加路径。完整示例（含 `use_dep` 与类属性注入）见 [Prefix](/api/controller/prefix)。
 
 ## WebSocket
 
@@ -142,7 +142,7 @@ class AdminController:
 
 ```python
 from fastapi import WebSocket
-from fastapi_boot.core import Controller, WS
+from fastapi_boot import Controller, WS
 
 @Controller('/chat')
 class ChatController:
@@ -165,12 +165,12 @@ class ChatController:
 所有视图最后都要交给 `provide_app`：
 
 ```python
-from fastapi_boot.core import provide_app
+from fastapi_boot import provide_app
 
-app = provide_app(controllers=[ping, UserController, ChatController])
+app, _ = provide_app(controllers=[ping, UserController, ChatController])
 ```
 
-返回标准 `FastAPI`，可继续调用 `add_middleware`、`mount`、`add_exception_handler`、`include_router` 等。
+返回 `(app, mcp)`：`app` 是标准 `FastAPI`，可继续调用 `add_middleware`、`mount`、`add_exception_handler`、`include_router` 等；`mcp` 是应用实际使用的 FastMCP 实例（没有 MCP 工具时为 `None`）。
 
 ## 常见错误清单
 
@@ -180,14 +180,14 @@ app = provide_app(controllers=[ping, UserController, ChatController])
 | 类内裸 `@Get` 不生效 | 类必须用 `@Controller` 装饰（或位于其 `@Prefix` 块内）并传给 `provide_app`；嵌套在其他函数内的函数不会被挂载 |
 | 链式函数报 `self` 缺失（422） | `self` 只属于类视图；链式/裸函数不要声明 `self` |
 | 嵌套类里的接口不生效 | 嵌套类必须用 `@Prefix` 装饰，且外层类被 `@Controller` 装饰 |
-| 构造 Controller 报 `prefix must not end with '/'` | 去掉 `prefix` 结尾的 `/`；见[实测边界](/api/controller/prefix#路径拼接规则与实测边界) |
+| 构造 Controller 报 `prefix must not end with '/'` | 去掉 `prefix` 结尾的 `/`；见 [Prefix](/api/controller/prefix) |
 | 静态路径返回了动态参数值 | 注册顺序问题，把静态路由移到 `/{param}` 之前 |
 | 类属性拿不到注入值 | 属性写了默认值/赋值（仅写注解才会注入），或依赖未注册 |
 
 ## 最佳实践
 
 1. 一个业务模块一个 `@Controller`；需要按层声明依赖/中间件时用嵌套 `@Prefix`。
-2. 优先类视图；需要暴露为 MCP 工具的接口在路由装饰器外叠加 `@MCPTool()`（见 [MCP 工具](/guide/mcp)）。
+2. 优先类视图；需要暴露为 MCP 工具的接口在路由装饰器外叠加 `@MCPTool.endpoint()` 或 `@MCPTool.route()`（见 [MCP 工具](/guide/mcp)）。
 3. 静态路径声明在动态路径之前；避免重复的 `url + method`。
 4. 路由级限制放在最贴近的 Controller 上统一配置，个别接口再覆盖。
 

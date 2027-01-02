@@ -39,7 +39,7 @@ class V2UserService: ...
 When `UserService` is decorated, its `repo` parameter is resolved by type and passed in; `UserRepo` must be registered first:
 
 ```python
-from fastapi_boot.core import Injectable
+from fastapi_boot import Injectable
 
 
 @Injectable
@@ -62,7 +62,7 @@ class UserService:
 Annotation-only attributes (no assignment) of a `@Controller` class are injected; read them via `self.service` in endpoints:
 
 ```python
-from fastapi_boot.core import Controller, Get, Injectable, provide_app
+from fastapi_boot import Controller, Get, Injectable, provide_app
 
 
 @Injectable
@@ -80,24 +80,15 @@ class UserController:
         return self.service.list_users()
 
 
-app = provide_app(controllers=[UserController])
+app, _ = provide_app(controllers=[UserController])
 ```
 
 To inject by name (multiple implementations of one type), use `Annotated[UserService, 'name']`; see [Dependency injection](/en/guide/dependency-injection).
 
-## How it works
-
-Everything happens at **import time**, in three steps:
-
-1. **Resolve dependencies**: read the constructor parameters and look each up in the container by type; parameters annotated as `Annotated[T, name]` are looked up by type + name.
-2. **Create the instance**: construct the class with the resolved dependencies. For `@Injectable`, fields that are annotated but never assigned are then injected one by one onto the instance after construction.
-3. **Register and share**: store the instance in the global container under the type (or type + name), so later `inject()` calls and other beans' constructor parameters receive the same instance.
-
-If a dependency is missing at any step, `InjectFailException` is raised immediately — failures surface fast at import time, not on the first request.
-
-The container is a **process-wide global singleton** shared by all apps mounted via `app.mount`, so cross-sub-app injection works (see [Sub-applications](/en/guide/subapp)); re-registering the same type (or type + name) logs a warning and **replaces** the old instance.
-
 ## Notes
+
+- The container is a **process-wide global singleton** shared by all apps mounted via `app.mount` (see [Sub-applications](/en/guide/subapp)); re-registering the same type (or type + name) logs a warning and **replaces** the old instance.
+- **Import order is dependency order**: a missing dependency raises `InjectFailException` at decoration time (import time), not at the first request.
 
 - **Only the current class is scanned.** Subclasses do not inherit parent dependencies, `use_dep` or middleware; redeclare when needed.
 - **Import order is dependency order.** Dependencies must be registered first; modules never imported contribute no beans. Ensure business modules are imported before `provide_app` (listing them in `controllers` guarantees this).

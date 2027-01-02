@@ -44,7 +44,7 @@ async def delete_user(id: int) -> int:
 ### 3. DAO 类方法装饰器
 
 ```python
-from fastapi_boot.core import Injectable
+from fastapi_boot import Injectable
 
 @Injectable
 class UserDao:
@@ -53,12 +53,8 @@ class UserDao:
         ...
 ```
 
-## 实现原理
-
-- `Delete` 是 `Insert` 的子类，继承其执行流程：复用 `Sql` 的解析与参数化绑定，并固定取结果元组第一项作为受影响行数。
-- 异常行为同 [Sql](./sql#实现原理)。
-
 ## 注意
 
 - 用法与 [Insert](./insert) 相同；业务值参数化绑定，`.fill` 只用于表名等结构占位符，且 `.fill()` 必须在首次装饰/执行前调用（见 [Sql](./sql#参数绑定与安全)）。
-- 与 `fastapi_boot.core.Delete`（HTTP DELETE 路由装饰器）不是同一个类，按导入路径区分；同一文件需要同时使用两者时，可自行起别名（如 `from fastapi_boot.tortoise_utils import Delete as SqlDelete`）。
+- 异常行为同 [Sql](./sql)。
+- 与 `fastapi_boot.Delete`（HTTP DELETE 路由装饰器）不是同一个类，按导入路径区分；同一文件需要同时使用两者时，可自行起别名（如 `from fastapi_boot.tortoise_utils import Delete as SqlDelete`）。

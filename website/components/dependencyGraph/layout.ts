@@ -50,12 +50,30 @@ export function layoutGraph(
   }
 
   const paddingX = 36;
-  const usableWidth = GRAPH_CANVAS.width - paddingX * 2 - GRAPH_NODE.width;
+  // 列间距有一个上限（140）和一个下限（让节点间留白），
+  // 列多时自动收缩间距，保证最后一列不超出画布右边界；
+  // 列少时保持紧凑，整个布局在画布内水平居中。
+  const MIN_COLUMN_GAP = 24;
+  const MAX_COLUMN_GAP = 140;
+  const availableGapWidth =
+    GRAPH_CANVAS.width - paddingX * 2 - columns.length * GRAPH_NODE.width;
+  const columnGap =
+    columns.length > 1
+      ? Math.min(
+          MAX_COLUMN_GAP,
+          Math.max(
+            MIN_COLUMN_GAP,
+            availableGapWidth / (columns.length - 1),
+          ),
+        )
+      : 0;
+  const totalWidth =
+    columns.length > 1
+      ? columns.length * GRAPH_NODE.width + (columns.length - 1) * columnGap
+      : GRAPH_NODE.width;
+  const startX = Math.max(paddingX, (GRAPH_CANVAS.width - totalWidth) / 2);
   columns.forEach((nodes, columnIndex) => {
-    const x =
-      columns.length === 1
-        ? (GRAPH_CANVAS.width - GRAPH_NODE.width) / 2
-        : paddingX + columnIndex * (usableWidth / (columns.length - 1));
+    const x = startX + columnIndex * (GRAPH_NODE.width + columnGap);
     const count = nodes.length;
     const available = GRAPH_CANVAS.height - 80;
     const gap =

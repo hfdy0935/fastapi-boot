@@ -1,0 +1,64 @@
+﻿# v0.0.55
+
+> 2027-01-01 ~ 2026-12-28
+
+## 2027-01-01
+
+<span className="rn-tag rn-lib">fastapi-boot 库</span>
+- `fastapi_boot` 包根目录再导出全部核心 API，可直接 `from fastapi_boot import Controller, Get, provide_app`；`fastapi_boot.core` 下的同名导入仍兼容。
+
+<span className="rn-tag rn-site">文档站</span>
+- 文档站与 README 的导入路径同步为包根目录写法。
+
+<span className="rn-tag rn-example">示例项目</span>
+- 示例项目与测试夹具的导入路径同步为包根目录写法。
+
+## 2026-12-31
+
+<span className="rn-tag rn-lib">fastapi-boot 库</span>
+- `MCPTool` 拆分为 `MCPTool.endpoint()` 与 `MCPTool.route()`：前者直接注册并调用处理函数；后者根据 HTTP 路由的 OpenAPI 生成工具，调用时通过内部 HTTP 请求访问 FastAPI 路由，支持 `Request`、请求头、依赖解析与中间件。
+
+<span className="rn-tag rn-example">示例项目</span>
+- 示例项目重组：`subapp_demo` 还原为最简子应用示例；`api_showcase` 的 MCP 示例集中到 app1；点餐示例改用 `@MCPTool.route()` 暴露，删除独立的 MCP 服务，MCP 端点复用应用端口（`/mcp`）。
+
+<span className="rn-tag rn-test">测试代码</span>
+- MCP 测试覆盖 `endpoint` / `route` 两种注册方式，并通过真实 MCP 客户端模拟调用与请求头转发；测试夹具同步调整。
+
+<span className="rn-tag rn-site">文档站</span>
+- 文档站与 README 同步更新 MCP 的两种模式、工具命名、Schema 来源、鉴权与 `use_dep` 行为说明。
+
+## 2026-12-30
+
+<span className="rn-tag rn-lib">fastapi-boot 库</span>
+- MCP 能力拆分为独立模块，核心包不再依赖 `fastmcp`；相关适配逻辑改为模块级函数。
+
+<span className="rn-tag rn-example">示例项目</span>
+- 示例项目统一迁移到 `example_projects/`，各项目使用独立的 `main.py` 启动入口与 `src` 目录结构。
+- 点餐系统示例新增 `stats`、`recommend` 模块、跨模块 Service 引用与更多业务接口，并同步 OpenAPI 快照、mock 与接口高亮映射。
+
+<span className="rn-tag rn-test">测试代码</span>
+- 测试夹具与 pytest 文件统一整理到 `tests/` 下，测试项目结构与示例项目对齐。
+- 修复 CI 测试缺少 `fastmcp` 的问题：测试项目依赖改为 `fastapi-boot[mcp]`。
+
+<span className="rn-tag rn-site">文档站</span>
+- 示例页重命名与导航更新；依赖图升级（根应用与子应用层级、拖拽缩放平移、导出 SVG/PNG、跳转源码），数据改为构建期生成。
+- 调试面板支持多应用接口合并展示与按 App 分区，Mock 校验对齐 FastAPI 422 错误格式；优化接口卡片、分区标题、分组数量与工具栏样式。
+- 整理文档站代码结构：配置与 mock、样式分别拆分；部署流程在构建前同步示例快照。
+
+## 2026-12-29
+
+<span className="rn-tag rn-lib">fastapi-boot 库</span>
+- 修复类视图 `use_dep` 在并发请求下的串值问题：依赖结果按请求上下文隔离，`self.<属性名>` 读取时即使跨越 `await` 也只属于当前请求。
+- 修复多段 Controller 前缀（`Controller(prefix)` 叠加嵌套 `@Prefix`）时路由前缀重复或丢失的问题。
+- 修复 FastAPI 0.169 下路由级 `dependencies` 挂载时报错的问题。
+
+## 2026-12-28
+
+<span className="rn-tag rn-lib">fastapi-boot 库</span>
+- 新增 MCP 支持（可选依赖 `fastapi-boot[mcp]`）：`@MCPTool()` 装饰器把 Controller 的 HTTP 路由注册为 MCP 工具，支持工具名、描述、标签、超时、鉴权等参数；`provide_app` 新增 `mcp` 参数，可与原生 `@mcp.tool` 共存。（该装饰器后续已拆分为 `MCPTool.endpoint()` 与 `MCPTool.route()`，见 2026-12-31 条目。）
+- `MCPTool` 支持类方法、深层 `@Prefix` 嵌套与顶层函数；WebSocket 路由不注册为工具，非法位置会告警；同一应用内多个 `MCPTool` 共享同一个 FastMCP 实例。
+- `use_dep` 新增 `scope` 与 `max_concurrency` 参数；路由装饰器与 `Controller` 新增 `strict_content_type`、`max_body_size`、`form_limits` 参数。
+- `use_dep` 依赖在 MCP 侧通过 FastAPI 与 FastMCP `Depends` 双挂执行，依赖函数的参数由 FastMCP 解析，解析不了时报错。
+
+<span className="rn-tag rn-site">文档站</span>
+- 初始化更新记录页面，用于持续记录 FastAPI Boot 的版本变更。

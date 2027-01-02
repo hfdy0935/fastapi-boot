@@ -1,7 +1,5 @@
-from typing import Annotated
-
-from fastapi import Depends, HTTPException
-from fastapi_boot.core import (
+from fastapi import HTTPException
+from fastapi_boot import (
     Controller,
     Get,
     Prefix,
@@ -25,32 +23,6 @@ class OrderController:
     order_service: OrderService
     menu_service: MenuService
     user_service: UserService
-    # 日志中间件只作用于本层直接定义的查询接口
-    log = use_http_middleware(request_log_middleware)
-
-    @Get('/all', response_model=BaseResp[list[OrderVO]])
-    async def get_all_orders(
-        self, page: Annotated[dict[str, int], Depends(use_pagination)]
-    ):
-        """查询全部订单"""
-        return BaseResp(
-            data=await self.order_service.get_all(page['offset'], page['limit'])
-        )
-
-    @Get('/user/{user_id}', response_model=BaseResp[list[OrderVO]])
-    async def get_user_orders(
-        self,
-        user_id: int,
-        page: Annotated[dict[str, int], Depends(use_pagination)],
-    ):
-        """查询指定用户的订单"""
-        if await self.user_service.get_by_id(user_id) is None:
-            raise HTTPException(status_code=404, detail='User Not Found')
-        return BaseResp(
-            data=await self.order_service.get_by_user(
-                user_id, page['offset'], page['limit']
-            )
-        )
 
     @Get('/{order_id}', response_model=BaseResp[OrderVO])
     async def get_order(self, order_id: int):
@@ -70,6 +42,33 @@ class OrderController:
         if dish is None:
             raise HTTPException(status_code=404, detail='Dish Not Found')
         return BaseResp(data=dish)
+
+    # 列表类查询才需要分页：分页依赖只声明在这一层，详情接口不受影响
+    @Prefix()
+    class Paginated:
+        page_info = use_dep(use_pagination)
+        # 日志中间件只作用于本层直接定义的查询接口
+        log = use_http_middleware(request_log_middleware)
+
+        @Get('/all', response_model=BaseResp[list[OrderVO]])
+        async def get_all_orders(self):
+            """查询全部订单"""
+            return BaseResp(
+                data=await self.order_service.get_all(
+                    self.page_info['offset'], self.page_info['limit']
+                )
+            )
+
+        @Get('/user/{user_id}', response_model=BaseResp[list[OrderVO]])
+        async def get_user_orders(self, user_id: int):
+            """查询指定用户的订单"""
+            if await self.user_service.get_by_id(user_id) is None:
+                raise HTTPException(status_code=404, detail='User Not Found')
+            return BaseResp(
+                data=await self.order_service.get_by_user(
+                    user_id, self.page_info['offset'], self.page_info['limit']
+                )
+            )
 
     # 写操作收敛到同一层：该层单独做登录校验与日志，查询接口不受影响
     @Prefix()

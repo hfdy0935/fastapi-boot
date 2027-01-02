@@ -1,6 +1,6 @@
 import type { Lang, Spec } from '../../components/debugPanel/types';
 import type { DependencyGraph, GraphMap } from '../../components/dependencyGraph/types';
-import type { MockResponse } from '../exampleMock/types';
+import type { McpToolResult, MockResponse } from '../exampleMock/types';
 
 export type ExampleProjectId = 'api-showcase' | 'order-system' | 'subapp' | 'tortoise';
 
@@ -32,6 +32,22 @@ export type DebugEnLabels = {
   purposes?: Record<string, string>;
 };
 
+// MCP list_tools 得到的工具信息（名称、描述与 JSON Schema）
+export type McpToolInfo = {
+  name: string;
+  title?: string | null;
+  description?: string | null;
+  inputSchema?: Record<string, unknown>;
+  tags?: string[];
+};
+
+export type McpToolConfig = McpToolInfo & {
+  // 工具对应的源码锚点（用于代码高亮定位）
+  location?: EndpointLocation;
+  // 工具对应的 HTTP 接口键（"METHOD /path"），用于按接口执行调试
+  httpKey?: string;
+};
+
 export type DebugConfig = {
   apps: DebugApp[];
   // 分组固定顺序（按文档教程章节）；未列出的 tag 按出现顺序排在后面
@@ -41,6 +57,8 @@ export type DebugConfig = {
   // 英文页面的分组名与接口描述映射（按 app 区分）
   en?: Record<string, DebugEnLabels>;
   mcpToolKeys: Record<string, Set<string>>;
+  // 按应用归属的 MCP 工具（名称、JSON Schema、源码锚点）
+  mcpToolsByApp?: Record<string, McpToolConfig[]>;
   createInitialState: (lang?: Lang) => unknown;
   mockRequest: (
     appKey: string,
@@ -52,6 +70,13 @@ export type DebugConfig = {
     headers?: Record<string, string>,
     lang?: Lang,
   ) => MockResponse;
+  // MCP tools/call：按工具名分派，返回 CallToolResult（与 HTTP 响应分开）
+  callMcpTool?: (
+    appKey: string,
+    toolName: string,
+    args: Record<string, unknown>,
+    state: unknown,
+  ) => McpToolResult;
 };
 
 export type EndpointLocation = {
@@ -60,10 +85,16 @@ export type EndpointLocation = {
   endLine: number;
 };
 
+// 构建期从示例源码读取的文件内容（由 import.meta.glob 生成，供编辑器显示）
+export type ExampleSnippet = { path: string; content: string };
+
 export type ExampleProjectConfig = {
   id: ExampleProjectId;
   srcDir: string;
-  files: { path: string; content: string }[];
+  // 文件清单（只有 path），来自 files.json
+  files: { path: string }[];
+  // 按 path 从示例源码读出的代码内容
+  snippets: ExampleSnippet[];
   endpointMap: Record<string, Record<string, EndpointLocation>>;
   // 构建期生成的依赖图数据
   graph: DependencyGraph;

@@ -45,65 +45,110 @@
       "startLine": 6,
       "endLine": 9
     },
-    "PUT /fbv": {
+    "GET /fbv": {
       "file": "app1/src/routing/fbv.py",
-      "startLine": 13,
-      "endLine": 16
-    },
-    "GET /mcp1/get": {
-      "file": "app1/src/routing/fbv.py",
-      "startLine": 19,
-      "endLine": 22
+      "startLine": 14,
+      "endLine": 17
     },
     "GET /di/greet": {
       "file": "app1/src/di/controller.py",
-      "startLine": 15,
-      "endLine": 26
+      "startLine": 17,
+      "endLine": 28
     },
     "GET /items/{item_id}": {
       "file": "app1/src/common_dependency/controller.py",
-      "startLine": 16,
-      "endLine": 19
+      "startLine": 15,
+      "endLine": 18
+    },
+    "DELETE /items/{item_id}": {
+      "file": "app1/src/common_dependency/controller.py",
+      "startLine": 20,
+      "endLine": 23
+    },
+    "PUT /items": {
+      "file": "app1/src/common_dependency/controller.py",
+      "startLine": 31,
+      "endLine": 36
+    },
+    "GET /items/composed/{item_id}": {
+      "file": "app1/src/common_dependency/controller.py",
+      "startLine": 42,
+      "endLine": 45
     },
     "GET /middleware/local": {
       "file": "app1/src/middleware/controller.py",
-      "startLine": 29,
-      "endLine": 33
+      "startLine": 36,
+      "endLine": 40
     },
     "GET /middleware/scoped/local": {
       "file": "app1/src/middleware/controller.py",
-      "startLine": 47,
-      "endLine": 50
+      "startLine": 60,
+      "endLine": 63
+    },
+    "GET /middleware/no-mw/item/{item_id}": {
+      "file": "app1/src/middleware/controller.py",
+      "startLine": 75,
+      "endLine": 78
     },
     "GET /hello": {
       "file": "app1/src/subapp/controller.py",
       "startLine": 7,
       "endLine": 10
     },
-    "GET /mcp/greet": {
-      "file": "app1/src/mcp/controller.py",
-      "startLine": 8,
-      "endLine": 12
+    "GET /mcp/endpoint": {
+      "file": "app1/src/mcp/endpoint_mode.py",
+      "startLine": 26,
+      "endLine": 49
     },
-    "GET /mcp/echo/{text}": {
-      "file": "app1/src/mcp/controller.py",
-      "startLine": 16,
-      "endLine": 20
+    "GET /mcp/endpoint/request-dep": {
+      "file": "app1/src/mcp/endpoint_mode.py",
+      "startLine": 56,
+      "endLine": 60
+    },
+    "GET /mcp/route": {
+      "file": "app1/src/mcp/route_mode.py",
+      "startLine": 26,
+      "endLine": 47
+    },
+    "GET /mcp/route/request-dep": {
+      "file": "app1/src/mcp/route_mode.py",
+      "startLine": 54,
+      "endLine": 58
     },
     "GET /mcp-bare": {
-      "file": "app1/src/mcp/fbv.py",
-      "startLine": 7,
-      "endLine": 11
+      "file": "app1/src/mcp/endpoint_mode.py",
+      "startLine": 63,
+      "endLine": 88
     },
-    "GET /mcp-fbv/get": {
-      "file": "app1/src/mcp/fbv.py",
-      "startLine": 15,
-      "endLine": 19
+    "GET /mcp-fbv/endpoint": {
+      "file": "app1/src/mcp/endpoint_mode.py",
+      "startLine": 91,
+      "endLine": 97
+    },
+    "GET /mcp-bare-route": {
+      "file": "app1/src/mcp/route_mode.py",
+      "startLine": 61,
+      "endLine": 76
+    },
+    "GET /mcp-fbv/route": {
+      "file": "app1/src/mcp/route_mode.py",
+      "startLine": 79,
+      "endLine": 85
+    },
+    "GET /mcp/native/user/{user_id}": {
+      "file": "app1/src/mcp/native.py",
+      "startLine": 8,
+      "endLine": 16
     },
     "GET /user/all": {
       "file": "app1/src/tortoise/controller.py",
       "startLine": 13,
       "endLine": 17
+    },
+    "DELETE /user/all": {
+      "file": "app1/src/tortoise/controller.py",
+      "startLine": 43,
+      "endLine": 47
     },
     "GET /user/cnt": {
       "file": "app1/src/tortoise/controller.py",
@@ -125,11 +170,6 @@
       "startLine": 37,
       "endLine": 41
     },
-    "DELETE /user/all": {
-      "file": "app1/src/tortoise/controller.py",
-      "startLine": 43,
-      "endLine": 47
-    },
     "DELETE /user": {
       "file": "app1/src/tortoise/controller.py",
       "startLine": 49,
@@ -138,19 +178,9 @@
   },
   "app2": {
     "GET /hello": {
-      "file": "app2/src/demo/controller.py",
+      "file": "app2/src/controller.py",
       "startLine": 7,
       "endLine": 10
-    },
-    "GET /user/{user_id}": {
-      "file": "app2/app.py",
-      "startLine": 17,
-      "endLine": 22
-    },
-    "GET /mcp/user/{user_id}": {
-      "file": "app2/src/mcp/tools.py",
-      "startLine": 11,
-      "endLine": 17
     }
   }
 }

@@ -1,4 +1,4 @@
-from fastapi_boot.core import Injectable
+from fastapi_boot import Injectable
 from src.dao import UserDao
 from src.schema import UserDTO, UserVO
 

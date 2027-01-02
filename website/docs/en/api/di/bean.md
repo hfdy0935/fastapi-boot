@@ -42,7 +42,7 @@ Factory parameters are resolved from the container; annotate a parameter as `Ann
 
 ```python
 from typing import Annotated
-from fastapi_boot.core import Bean, Injectable
+from fastapi_boot import Bean, Injectable
 
 
 class Book:
@@ -79,7 +79,7 @@ A registered bean can be injected into an annotation-only attribute of an `@Inje
 
 ```python
 from typing import Annotated
-from fastapi_boot.core import Bean, Controller, Get, Injectable, provide_app
+from fastapi_boot import Bean, Controller, Get, Injectable, provide_app
 
 
 class User:
@@ -106,15 +106,8 @@ class UserController:
         return {'name': self.service.admin.name}
 
 
-app = provide_app(controllers=[UserController])
+app, _ = provide_app(controllers=[UserController])
 ```
-
-## How it works
-
-- At decoration time (module import), the container resolves the factory function's parameters, then the factory is called immediately.
-- The return value is registered in the global container by its **return type annotation**: by type without a name, or by type + name when a name is passed.
-- Re-registering the same type (or type + name) logs a warning and **replaces** the old instance; the container is a process-wide singleton shared across sub-apps.
-- A missing dependency at any step raises `InjectFailException` immediately (fast failure at import time).
 
 ## Notes
 

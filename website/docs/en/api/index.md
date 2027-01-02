@@ -1,11 +1,13 @@
 # All API
 
-This is the category index of every public API in `fastapi_boot.core`, `fastapi_boot.mcp_utils`, and `fastapi_boot.tortoise_utils`. Each API has its own page as a complete reference with the **signature, parameter table, return value, usage examples, implementation principle and notes**; quick-start flows and scenario examples live in the guide pages.
+This is the category index of every public API in `fastapi_boot`, `fastapi_boot.mcp_utils`, and `fastapi_boot.tortoise_utils`. Each API has its own page with the **signature, parameter table, return value, usage examples and notes**; quick-start flows and scenario examples live in the guide pages.
+
+The `fastapi_boot` package root re-exports all core APIs; imports from `fastapi_boot.core` still work, but importing from the package root is recommended.
 
 ## Exports
 
 ```python
-from fastapi_boot.core import (
+from fastapi_boot import (
     # App
     provide_app,
     # Controller
@@ -26,11 +28,11 @@ from fastapi_boot.mcp_utils import MCPTool
 from fastapi_boot.tortoise_utils import Sql, Select, Update, Insert, Delete
 ```
 
-> Internal modules (`core/routing.py`, `core/model.py`, `core/stores.py`, `core/DI.py`, etc.) are not part of the public API contract and may change across versions; do not depend on them directly.
+> Internal modules (`core/routing.py`, `core/model.py`, `core/stores.py`, `core/DI.py`, etc.) are not part of the public API contract and may change across versions; do not depend on them directly. The same-name exports under `fastapi_boot.core` remain available for compatibility.
 
 ## App
 
-- [provide_app](/en/api/application/provide-app): creates and assembles the `FastAPI` instance; single entry for views and MCP tools.
+- [provide_app](/en/api/application/provide-app): creates and assembles the `FastAPI` instance; single entry for views and MCP tools; returns `(app, mcp)`.
 
 ## Controller
 
@@ -58,7 +60,7 @@ from fastapi_boot.tortoise_utils import Sql, Select, Update, Insert, Delete
 
 ## MCP
 
-- [MCPTool](/en/api/mcp/mcp-tool): register an HTTP route as an MCP tool.
+- [MCPTool](/en/api/mcp/mcp-tool): register an HTTP route as an MCP tool through either `endpoint` or `route` mode.
 
 ## Tortoise Helpers
 

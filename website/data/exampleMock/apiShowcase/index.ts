@@ -6,7 +6,10 @@ import { app2Handlers } from './app2';
 import { dependencyHandlers } from './dependency';
 import { localizeResponse, respond } from '../http';
 import { mcpHandlers } from './mcp';
+import { mcpToolHandlers } from './mcpTools';
+import { mcpError } from '../mcpResult';
 import type {
+  McpToolResult,
   MockContext,
   MockHandler,
   MockLang,
@@ -15,7 +18,7 @@ import type {
 } from '../types';
 import { userHandlers } from './user';
 
-export type { MockResponse, MockState } from '../types';
+export type { MockResponse, MockState, McpToolResult } from '../types';
 export { createInitialMockState } from './state';
 
 const ROUTES: Record<string, MockHandler> = {
@@ -39,4 +42,20 @@ export function mockRequest(
   if (!handler) return respond(404, { detail: 'Not Found' });
   const ctx: MockContext = { params, bodyText, state, lang };
   return localizeResponse(handler(ctx), lang);
+}
+
+// MCP tools/call：按工具名分派，结果走 CallToolResult（isError + content），
+// 与 HTTP 的 status/detail 分开。示例项目只有 app1 有 MCP 工具。
+export function callMcpTool(
+  appKey: 'app1' | 'app2',
+  toolName: string,
+  args: Record<string, unknown>,
+  state: MockState,
+): McpToolResult {
+  if (appKey !== 'app1') {
+    return mcpError(`Unknown tool: ${toolName}`);
+  }
+  const handler = mcpToolHandlers[toolName];
+  if (!handler) return mcpError(`Unknown tool: ${toolName}`);
+  return handler({ args, state });
 }

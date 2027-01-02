@@ -42,7 +42,7 @@ def create_admin() -> User:
 
 ```python
 from typing import Annotated
-from fastapi_boot.core import Bean, Injectable
+from fastapi_boot import Bean, Injectable
 
 
 class Book:
@@ -79,7 +79,7 @@ class Library:
 
 ```python
 from typing import Annotated
-from fastapi_boot.core import Bean, Controller, Get, Injectable, provide_app
+from fastapi_boot import Bean, Controller, Get, Injectable, provide_app
 
 
 class User:
@@ -106,15 +106,8 @@ class UserController:
         return {'name': self.service.admin.name}
 
 
-app = provide_app(controllers=[UserController])
+app, _ = provide_app(controllers=[UserController])
 ```
-
-## 实现原理
-
-- 装饰时（模块导入期）先由容器解析工厂函数的参数，再立即调用工厂函数。
-- 返回值按**返回类型注解**注册进全局容器：不传名字按类型注册，传名字按“类型 + 名字”注册。
-- 同一类型（或“类型 + 名字”）重复注册会告警并**替换**旧实例；容器为进程级全局单例，多个子应用共享。
-- 任何一步找不到依赖都会立即抛 `InjectFailException`（导入期快速失败）。
 
 ## 注意
 

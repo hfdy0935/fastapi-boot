@@ -55,7 +55,7 @@ async def get_user_by_id(id: int):
 ### 3. DAO method decorator
 
 ```python
-from fastapi_boot.core import Injectable
+from fastapi_boot import Injectable
 
 @Injectable
 class UserDao:
@@ -93,16 +93,11 @@ DAO method decorators work the same way: `{name}` comes from the method argument
 
 Call `.fill()` before the first decoration/execution; later changes to `{...}` no longer take effect.
 
-## How it works
-
-- The `Sql` constructor stores the `strip()`ped SQL and matches `{...}` placeholders with a regex; placeholders are converted to database dialect placeholders only on the **first call** (decorator wrapper or `execute`) — `?` for SQLite, `%s` for MySQL/PG, and `$1`, `$2`… for PostgreSQL — then the formatted SQL is reused without re-parsing.
-- `fill` replaces structural placeholders with plain `str.replace`; business values are collected from function arguments or `execute(**kwds)`, placeholder expressions (e.g. `dto.id`, `self.name`, `age + 1`, `ids[0]`) are evaluated with function/method parameters (including `self`) as the namespace via `eval` (any valid Python expression, but no module-level globals), and the results are passed as the parameter list to Tortoise's connection `execute_query`, so the driver performs parameter binding.
-- `execute(**kwds)` reuses the same execution path as the decorator via a temporary function signature, so direct calls and decorator usage behave identically.
-- Return values come from Tortoise `execute_query`'s `(affected rows, result rows)`; under SQLite each result row is converted to `dict`.
-- Exception behavior: Tortoise raises when connections are not initialized or `connection_name` does not exist; missing placeholder arguments or failed expression evaluation raise at call time; database errors propagate unchanged.
-
 ## Notes
 
 - `{...}` placeholders are converted to the database dialect automatically (`?` for SQLite, `%s` for MySQL/PG, `$1`… for PostgreSQL); values are parameter-bound at execution, preventing injection.
+- Placeholder expressions (e.g. `dto.id`, `self.name`, `age + 1`) are evaluated with function/method parameters (including `self`) as the namespace; module-level globals are not accessible.
 - `.fill` is unescaped direct replacement and **must never be used for user input** — only for structural identifiers such as table/column names.
+- The SQL and placeholders are parsed on the first call and reused, not re-parsed.
+- Tortoise raises when connections are not initialized or `connection_name` does not exist; a failed placeholder expression raises at call time; database errors propagate unchanged.
 - For `Select` return mapping see [Select](/en/api/tortoise/select); `Insert` / `Update` / `Delete` always return the affected row count, see [Insert](/en/api/tortoise/insert).

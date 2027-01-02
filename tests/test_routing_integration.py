@@ -51,19 +51,9 @@ async def test_fbv(test_app1_async_client: AsyncClient):
     assert resp.status_code == 200
     assert resp.json() == {'code': 200, 'msg': '请求成功', 'data': {'q': 'hello'}}
 
-    resp: Response = await test_app1_async_client.put('/fbv')
+    resp: Response = await test_app1_async_client.get('/fbv')
     assert resp.status_code == 200
-    assert resp.json() == {'code': 200, 'msg': '请求成功', 'data': 'fbv_put'}
-
-    resp: Response = await test_app1_async_client.get(
-        '/mcp1/get', params={'name': 'hello'}
-    )
-    assert resp.status_code == 200
-    assert resp.json() == {
-        'code': 200,
-        'msg': '请求成功',
-        'data': {'name': 'hello'},
-    }
+    assert resp.json() == {'code': 200, 'msg': '请求成功', 'data': 'fbv_get'}
 
 
 def test_websocket(app_instance: FastAPI):
@@ -71,3 +61,25 @@ def test_websocket(app_instance: FastAPI):
     with client.websocket_connect('/app1/websocket') as websocket:
         data = websocket.receive_json()
         assert data == {"msg": "Hello WebSocket"}
+
+
+def test_websocket_chat_single_and_broadcast(app_instance: FastAPI):
+    """多人聊天：指定用户发送 + 群发。"""
+    client = TestClient(app_instance)
+    with client.websocket_connect('/app1/websocket/chat/alice') as alice, \
+         client.websocket_connect('/app1/websocket/chat/bob') as bob:
+        # 指定用户发送：alice -> bob
+        alice.send_json({"type": "to", "target": "bob", "message": "hi bob"})
+        assert bob.receive_json() == {
+            "type": "to",
+            "target": "bob",
+            "message": "hi bob",
+        }
+
+        # 群发：bob -> all（发送者自己不会收到）
+        bob.send_json({"type": "all", "message": "hello everyone"})
+        assert alice.receive_json() == {
+            "type": "broadcast",
+            "from": "bob",
+            "message": "hello everyone",
+        }

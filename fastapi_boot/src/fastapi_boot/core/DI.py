@@ -16,10 +16,10 @@ def inject_params_deps(params: list[Parameter]):
         params (list[Parameter]): params
 
     Raises:
-        InjectFailException: _description_
+        InjectFailException: 参数缺少类型注解，或对应依赖未注册时抛出
 
     Returns:
-        _type_: _description_
+        tuple[list, dict]: 位置参数列表与关键字参数字典
     """
     position_params = []
     keyword_params = {}

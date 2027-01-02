@@ -5,7 +5,7 @@
       "name": "FastAPI",
       "role": "app",
       "file": "app.py",
-      "line": 19,
+      "line": 17,
       "module": "app",
       "detail": "root",
       "typeKey": "root"
@@ -25,7 +25,7 @@
       "name": "FastAPI",
       "role": "app",
       "file": "app2/app.py",
-      "line": 14,
+      "line": 4,
       "module": "app",
       "detail": "app2",
       "typeKey": "app2"
@@ -35,7 +35,7 @@
       "name": "ItemController",
       "role": "controller",
       "file": "app1/src/common_dependency/controller.py",
-      "line": 8,
+      "line": 11,
       "module": "app1/common_dependency",
       "detail": "/items",
       "typeKey": "ItemController"
@@ -51,21 +51,31 @@
       "typeKey": "DIController"
     },
     {
-      "id": "app1/src/mcp/controller.py::MCPController",
-      "name": "MCPController",
+      "id": "app1/src/mcp/endpoint_mode.py::MCPEndpointController",
+      "name": "MCPEndpointController",
       "role": "controller",
-      "file": "app1/src/mcp/controller.py",
-      "line": 7,
+      "file": "app1/src/mcp/endpoint_mode.py",
+      "line": 20,
       "module": "app1/mcp",
-      "detail": "/mcp",
-      "typeKey": "MCPController"
+      "detail": "/mcp/endpoint",
+      "typeKey": "MCPEndpointController"
+    },
+    {
+      "id": "app1/src/mcp/route_mode.py::MCPRouteController",
+      "name": "MCPRouteController",
+      "role": "controller",
+      "file": "app1/src/mcp/route_mode.py",
+      "line": 19,
+      "module": "app1/mcp",
+      "detail": "/mcp/route",
+      "typeKey": "MCPRouteController"
     },
     {
       "id": "app1/src/middleware/controller.py::MiddlewareController",
       "name": "MiddlewareController",
       "role": "controller",
       "file": "app1/src/middleware/controller.py",
-      "line": 20,
+      "line": 22,
       "module": "app1/middleware",
       "detail": "/middleware",
       "typeKey": "MiddlewareController"
@@ -85,7 +95,7 @@
       "name": "WebSocketController",
       "role": "controller",
       "file": "app1/src/routing/websocket.py",
-      "line": 6,
+      "line": 42,
       "module": "app1/routing",
       "detail": "/websocket",
       "typeKey": "WebSocketController"
@@ -111,12 +121,12 @@
       "typeKey": "UserController"
     },
     {
-      "id": "app2/src/demo/controller.py::SubAppController",
+      "id": "app2/src/controller.py::SubAppController",
       "name": "SubAppController",
       "role": "controller",
-      "file": "app2/src/demo/controller.py",
+      "file": "app2/src/controller.py",
       "line": 6,
-      "module": "app2/demo",
+      "module": "app2/src",
       "detail": "/hello",
       "typeKey": "SubAppController"
     },
@@ -128,6 +138,37 @@
       "line": 5,
       "module": "app1/common_dependency",
       "typeKey": "ItemService"
+    },
+    {
+      "id": "app1/src/di/service.py::ChineseGreeterService",
+      "name": "ChineseGreeterService",
+      "role": "service",
+      "file": "app1/src/di/service.py",
+      "line": 17,
+      "module": "app1/di",
+      "detail": "chinese",
+      "typeKey": "ChineseGreeterService",
+      "beanName": "chinese"
+    },
+    {
+      "id": "app1/src/di/service.py::EnglishGreeterService",
+      "name": "EnglishGreeterService",
+      "role": "service",
+      "file": "app1/src/di/service.py",
+      "line": 9,
+      "module": "app1/di",
+      "detail": "english",
+      "typeKey": "EnglishGreeterService",
+      "beanName": "english"
+    },
+    {
+      "id": "app1/src/di/service.py::GreetingPackService",
+      "name": "GreetingPackService",
+      "role": "service",
+      "file": "app1/src/di/service.py",
+      "line": 26,
+      "module": "app1/di",
+      "typeKey": "GreetingPackService"
     },
     {
       "id": "app1/src/tortoise/service.py::UserService",
@@ -148,74 +189,43 @@
       "typeKey": "UserDao"
     },
     {
-      "id": "app1/src/di/service.py::ChineseGreeter",
-      "name": "ChineseGreeter",
-      "role": "bean",
-      "file": "app1/src/di/service.py",
-      "line": 52,
-      "module": "app1/di",
-      "detail": "chinese",
-      "typeKey": "ChineseGreeter",
-      "beanName": "chinese"
-    },
-    {
-      "id": "app1/src/di/service.py::EnglishGreeter",
-      "name": "EnglishGreeter",
-      "role": "bean",
-      "file": "app1/src/di/service.py",
-      "line": 43,
-      "module": "app1/di",
-      "detail": "english",
-      "typeKey": "EnglishGreeter",
-      "beanName": "english"
-    },
-    {
-      "id": "app1/src/di/service.py::hello_greeting",
+      "id": "app1/src/di/bean.py::hello_greeting",
       "name": "Greeting",
       "role": "bean",
-      "file": "app1/src/di/service.py",
-      "line": 24,
+      "file": "app1/src/di/bean.py",
+      "line": 22,
       "module": "app1/di",
       "detail": "hello",
       "typeKey": "Greeting",
       "beanName": "hello"
     },
     {
-      "id": "app1/src/di/service.py::chinese_greeting",
+      "id": "app1/src/di/bean.py::chinese_greeting",
       "name": "Greeting",
       "role": "bean",
-      "file": "app1/src/di/service.py",
-      "line": 29,
+      "file": "app1/src/di/bean.py",
+      "line": 27,
       "module": "app1/di",
       "detail": "你好",
       "typeKey": "Greeting",
       "beanName": "你好"
     },
     {
-      "id": "app1/src/di/service.py::default_greeting_config",
+      "id": "app1/src/di/bean.py::default_greeting_config",
       "name": "GreetingConfig",
       "role": "bean",
-      "file": "app1/src/di/service.py",
-      "line": 13,
+      "file": "app1/src/di/bean.py",
+      "line": 17,
       "module": "app1/di",
       "detail": "@Bean",
       "typeKey": "GreetingConfig"
     },
     {
-      "id": "app1/src/di/service.py::GreetingPack",
-      "name": "GreetingPack",
-      "role": "bean",
-      "file": "app1/src/di/service.py",
-      "line": 62,
-      "module": "app1/di",
-      "typeKey": "GreetingPack"
-    },
-    {
-      "id": "app1/src/di/service.py::greeting_list",
+      "id": "app1/src/di/bean.py::greeting_list",
       "name": "list[Greeting]",
       "role": "bean",
-      "file": "app1/src/di/service.py",
-      "line": 35,
+      "file": "app1/src/di/bean.py",
+      "line": 32,
       "module": "app1/di",
       "detail": "问候语",
       "typeKey": "list[Greeting]",
@@ -244,9 +254,14 @@
       "target": "app1/src/di/controller.py::DIController"
     },
     {
-      "id": "__app__:app1->app1/src/mcp/controller.py::MCPController",
+      "id": "__app__:app1->app1/src/mcp/endpoint_mode.py::MCPEndpointController",
       "source": "__app__:app1",
-      "target": "app1/src/mcp/controller.py::MCPController"
+      "target": "app1/src/mcp/endpoint_mode.py::MCPEndpointController"
+    },
+    {
+      "id": "__app__:app1->app1/src/mcp/route_mode.py::MCPRouteController",
+      "source": "__app__:app1",
+      "target": "app1/src/mcp/route_mode.py::MCPRouteController"
     },
     {
       "id": "__app__:app1->app1/src/middleware/controller.py::MiddlewareController",
@@ -274,9 +289,9 @@
       "target": "app1/src/tortoise/controller.py::UserController"
     },
     {
-      "id": "__app__:app2->app2/src/demo/controller.py::SubAppController",
+      "id": "__app__:app2->app2/src/controller.py::SubAppController",
       "source": "__app__:app2",
-      "target": "app2/src/demo/controller.py::SubAppController"
+      "target": "app2/src/controller.py::SubAppController"
     },
     {
       "id": "app1/src/common_dependency/controller.py::ItemController->app1/src/common_dependency/service.py::ItemService",
@@ -284,44 +299,44 @@
       "target": "app1/src/common_dependency/service.py::ItemService"
     },
     {
-      "id": "app1/src/di/controller.py::DIController->app1/src/di/service.py::EnglishGreeter",
+      "id": "app1/src/di/bean.py::greeting_list->app1/src/di/bean.py::hello_greeting",
+      "source": "app1/src/di/bean.py::greeting_list",
+      "target": "app1/src/di/bean.py::hello_greeting"
+    },
+    {
+      "id": "app1/src/di/bean.py::greeting_list->app1/src/di/bean.py::chinese_greeting",
+      "source": "app1/src/di/bean.py::greeting_list",
+      "target": "app1/src/di/bean.py::chinese_greeting"
+    },
+    {
+      "id": "app1/src/di/controller.py::DIController->app1/src/di/service.py::EnglishGreeterService",
       "source": "app1/src/di/controller.py::DIController",
-      "target": "app1/src/di/service.py::EnglishGreeter"
+      "target": "app1/src/di/service.py::EnglishGreeterService"
     },
     {
-      "id": "app1/src/di/controller.py::DIController->app1/src/di/service.py::GreetingPack",
+      "id": "app1/src/di/controller.py::DIController->app1/src/di/service.py::GreetingPackService",
       "source": "app1/src/di/controller.py::DIController",
-      "target": "app1/src/di/service.py::GreetingPack"
+      "target": "app1/src/di/service.py::GreetingPackService"
     },
     {
-      "id": "app1/src/di/controller.py::DIController->app1/src/di/service.py::ChineseGreeter",
+      "id": "app1/src/di/controller.py::DIController->app1/src/di/service.py::ChineseGreeterService",
       "source": "app1/src/di/controller.py::DIController",
-      "target": "app1/src/di/service.py::ChineseGreeter"
+      "target": "app1/src/di/service.py::ChineseGreeterService"
     },
     {
-      "id": "app1/src/di/service.py::greeting_list->app1/src/di/service.py::hello_greeting",
-      "source": "app1/src/di/service.py::greeting_list",
-      "target": "app1/src/di/service.py::hello_greeting"
+      "id": "app1/src/di/service.py::EnglishGreeterService->app1/src/di/bean.py::default_greeting_config",
+      "source": "app1/src/di/service.py::EnglishGreeterService",
+      "target": "app1/src/di/bean.py::default_greeting_config"
     },
     {
-      "id": "app1/src/di/service.py::greeting_list->app1/src/di/service.py::chinese_greeting",
-      "source": "app1/src/di/service.py::greeting_list",
-      "target": "app1/src/di/service.py::chinese_greeting"
+      "id": "app1/src/di/service.py::ChineseGreeterService->app1/src/di/bean.py::chinese_greeting",
+      "source": "app1/src/di/service.py::ChineseGreeterService",
+      "target": "app1/src/di/bean.py::chinese_greeting"
     },
     {
-      "id": "app1/src/di/service.py::EnglishGreeter->app1/src/di/service.py::default_greeting_config",
-      "source": "app1/src/di/service.py::EnglishGreeter",
-      "target": "app1/src/di/service.py::default_greeting_config"
-    },
-    {
-      "id": "app1/src/di/service.py::ChineseGreeter->app1/src/di/service.py::chinese_greeting",
-      "source": "app1/src/di/service.py::ChineseGreeter",
-      "target": "app1/src/di/service.py::chinese_greeting"
-    },
-    {
-      "id": "app1/src/di/service.py::GreetingPack->app1/src/di/service.py::greeting_list",
-      "source": "app1/src/di/service.py::GreetingPack",
-      "target": "app1/src/di/service.py::greeting_list"
+      "id": "app1/src/di/service.py::GreetingPackService->app1/src/di/bean.py::greeting_list",
+      "source": "app1/src/di/service.py::GreetingPackService",
+      "target": "app1/src/di/bean.py::greeting_list"
     },
     {
       "id": "app1/src/tortoise/controller.py::UserController->app1/src/tortoise/service.py::UserService",

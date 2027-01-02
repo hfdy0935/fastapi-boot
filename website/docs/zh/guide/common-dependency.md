@@ -8,7 +8,7 @@
 
 ```python
 from fastapi import Request
-from fastapi_boot.core import Controller, Get, provide_app, use_dep
+from fastapi_boot import Controller, Get, provide_app, use_dep
 
 
 def get_ua(request: Request) -> str:
@@ -24,7 +24,7 @@ class FooController:
         return self.ua
 
 
-app = provide_app(controllers=[FooController])
+app, _ = provide_app(controllers=[FooController])
 ```
 
 要点：
@@ -43,7 +43,7 @@ app = provide_app(controllers=[FooController])
 
 ```python
 from fastapi import HTTPException, Query
-from fastapi_boot.core import Controller, Get, Post, Prefix, Put, use_dep
+from fastapi_boot import Controller, Get, Post, Prefix, Put, use_dep
 
 
 def get_p(p: str = Query()) -> str:
@@ -120,7 +120,7 @@ class OrderController:
 
 ```python
 from fastapi import Query
-from fastapi_boot.core import Controller, Get, use_dep
+from fastapi_boot import Controller, Get, use_dep
 
 
 def pagination(page: int = Query(1, ge=1), size: int = Query(20, ge=1, le=100)):
@@ -170,6 +170,6 @@ class BookController:
 ## 下一步
 
 - [中间件](/guide/middleware)：与 `use_dep` 相同的按层隔离规则
-- [路由与视图](/guide/routing)：`@Prefix` 的路径拼接规则与边界
+- [路由与视图](/guide/routing)：`@Prefix` 的路径前缀与按层隔离
 - [依赖注入](/guide/dependency-injection)：请求外的单例组件管理
 - [所有 API](/api/di/use-dep)：`use_dep` 参数说明

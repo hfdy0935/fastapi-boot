@@ -72,27 +72,41 @@ use_dep_record_store = UseDepRecordStore()
 
 
 @dataclass
-class APPTaskParams:
+class APPTaskParam:
     app: FastAPI
     mcp: 'FastMCP | None' = None
+    controllers: list | None = None
 
 
-APPTask = Callable[[APPTaskParams], None]
+APPTask = Callable[[APPTaskParam], None]
+
+
+@dataclass
+class APPTaskItem:
+    task: APPTask
+    once: bool = False
 
 
 @dataclass
 class APPTaskStore:
-    tasks: defaultdict[int, list[APPTask]] = field(
+    tasks: defaultdict[int | str, list[APPTaskItem]] = field(
         default_factory=lambda: defaultdict(list)
     )
 
-    def add(self, key: int, task: APPTask) -> Self:
-        self.tasks[key].append(task)
+    def add(
+        self,
+        key: int | str,
+        task: APPTask,
+        once: bool = False,
+    ) -> Self:
+        if once and any(item.once for item in self.tasks[key]):
+            return self
+        self.tasks[key].append(APPTaskItem(task=task, once=once))
         return self
 
-    def emit(self, key: int, param: APPTaskParams) -> Self:
+    def emit(self, key: int | str, param: APPTaskParam) -> Self:
         for task in self.tasks[key]:
-            task(param)
+            task.task(param)
         return self
 
     def clear(self):

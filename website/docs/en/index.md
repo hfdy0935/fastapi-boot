@@ -4,7 +4,7 @@ pageType: home
 hero:
   name: FastAPI Boot
   text: A simple yet powerful FastAPI toolkit
-  tagline: CBV, dependency injection, declarative shared dependencies and middleware, plus one-click MCP tool exposure
+  tagline: CBV, dependency injection, middleware, MCP tools and Tortoise database — all in one
   image:
     src: /favicon.png
     alt: FastAPI Boot icon
@@ -20,18 +20,10 @@ hero:
       link: /examples/
 
 features:
-  - title: Seamless FastAPI integration
-    details: Inherits the full power of FastAPI and returns a standard FastAPI instance, with a CLI to scaffold a project in one command.
-  - title: Mix CBV and FBV freely
-    details: Class-based and function-based views can be nested freely; @Prefix organizes routes and configuration in layers.
-  - title: IOC / DI / AOP done right
-    details: Declare class attributes to get dependency injection with zero wiring; use_dep extracts per-request shared dependencies.
-  - title: Shared dependencies
-    details: Combine multi-level CBV to lift repeated Depends into one class attribute and keep endpoint signatures clean.
-  - title: HTTP / WebSocket middleware
-    details: Onion model, layer-scoped, with built-in HTTP and WebSocket middleware; lifecycle and exceptions stay native to FastAPI.
-  - title: Expose MCP tools on demand
-    details: Stack @MCPTool() on ordinary Controller endpoints to register them as MCP tools with auto-generated schemas, custom names and a shared FastMCP instance.
-  - title: Declarative raw SQL
-    details: Sql/Select/Insert/Update/Delete built on Tortoise ORM, parameter-bound values, safe fill for identifiers.
+  - title: FastAPI-friendly out of the box
+    details: "Returns a standard FastAPI instance with native routes, middleware and lifespan intact; a CLI scaffolds a project and migration can be incremental."
+  - title: Declarative, by design
+    details: "Routes, dependencies and middleware live on one Controller class, with nested Prefix blocks keeping layers isolated and declarations reused everywhere."
+  - title: MCP and Tortoise support
+    details: "Expose any route as an MCP tool with one decorator; built-in Tortoise support runs declarative raw SQL safely and maps results to models."
 ---

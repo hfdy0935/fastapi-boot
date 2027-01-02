@@ -1,4 +1,4 @@
-from fastapi_boot.core import Controller, Get
+from fastapi_boot import Controller, Get
 from src.shared.schema import BaseResp
 from src.modules.stats.schema import StatsVO
 from src.modules.stats.service import StatsService

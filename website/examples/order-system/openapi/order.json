@@ -674,12 +674,12 @@
                   "type": "null"
                 }
               ],
-              "examples": {
-                "demo": {
-                  "value": "Bearer 1"
-                }
-              },
               "title": "Authorization"
+            },
+            "examples": {
+              "demo": {
+                "value": "Bearer 1"
+              }
             }
           }
         ],
@@ -748,12 +748,12 @@
                   "type": "null"
                 }
               ],
-              "examples": {
-                "demo": {
-                  "value": "Bearer 1"
-                }
-              },
               "title": "Authorization"
+            },
+            "examples": {
+              "demo": {
+                "value": "Bearer 1"
+              }
             }
           }
         ],

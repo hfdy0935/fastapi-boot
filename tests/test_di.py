@@ -1,7 +1,7 @@
 from fastapi.testclient import TestClient
 import pytest
 
-from fastapi_boot.core import (
+from fastapi_boot import (
     Bean,
     Controller,
     Get,
@@ -14,6 +14,7 @@ from fastapi_boot.core.exceptions import InjectFailException
 
 
 def test_injectable_constructor_class_var_and_positional_only():
+    """@Injectable 的构造函数注入：类属性、命名和仅位置参数都能解析。"""
     class Config:
         def __init__(self) -> None:
             self.value = 'configured'
@@ -47,6 +48,7 @@ def test_injectable_constructor_class_var_and_positional_only():
 
 
 def test_missing_dependency_raises():
+    """依赖未注册时注入抛 InjectFailException，而不是静默失败。"""
     class Missing:
         pass
 
@@ -64,6 +66,7 @@ def test_missing_dependency_raises():
 
 
 def test_injectable_missing_parameter_annotation_raises():
+    """注入参数既没有类型注解也没有默认值时，明确报错。"""
     with pytest.raises(InjectFailException, match='缺少参数'):
 
         @Injectable
@@ -73,6 +76,7 @@ def test_injectable_missing_parameter_annotation_raises():
 
 
 def test_injectable_duplicate_type_and_name_overwrite_with_warning():
+    """重复注册同类型/同名依赖时告警，并以最新注册的实例覆盖。"""
     class Duplicated:
         pass
 
@@ -99,6 +103,7 @@ def test_injectable_duplicate_type_and_name_overwrite_with_warning():
 
 
 def test_bean_by_type_and_name():
+    """@Bean 可按类型匿名注册，也可按 类型+名字 注册并分别注入。"""
     class Product:
         def __init__(self, name: str) -> None:
             self.name = name
@@ -116,6 +121,7 @@ def test_bean_by_type_and_name():
 
 
 def test_bean_requires_return_annotation():
+    """@Bean 工厂函数必须写返回类型注解，否则明确报错（无法确定注册类型）。"""
     with pytest.raises(AssertionError, match='must have a return type annotation'):
 
         @Bean
@@ -130,6 +136,7 @@ def test_bean_requires_return_annotation():
 
 
 def test_prefix_di_isolation():
+    """@Prefix 内层是独立实例：不继承外层类属性依赖，只能看到自己声明的。"""
     class OuterService:
         def __init__(self) -> None:
             self.value = 'outer'
@@ -161,7 +168,7 @@ def test_prefix_di_isolation():
             def nested_probe(self):
                 return {'has_outer': hasattr(self, 'outer')}
 
-    app = provide_app(controllers=[PrefixController])
+    app, _ = provide_app(controllers=[PrefixController])
     client = TestClient(app)
 
     assert client.get('/unit-prefix-di/outer').json() == {'value': 'outer'}

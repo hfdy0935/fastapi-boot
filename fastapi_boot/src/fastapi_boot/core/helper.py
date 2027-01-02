@@ -2,10 +2,10 @@ from collections.abc import Callable, Coroutine
 from typing import TYPE_CHECKING, Any, Literal, Protocol, TypeVar, ParamSpec
 from fastapi import Depends, FastAPI, Request, Response, WebSocket
 
-from .constants import PropNameConstant
+from .constants import APPTaskIDConstant, PropNameConstant
 from .model import UseMiddlewareRecord, UseMiddlewareReturnValuePlaceholder
 from .stores import (
-    APPTaskParams,
+    APPTaskParam,
     app_task_store,
     dep_store,
     use_dep_record_store,
@@ -73,7 +73,7 @@ def use_http_middleware(
     from collections.abc import Callable
     from typing import Any
     from fastapi import Request
-    from fastapi_boot.core import Controller, use_http_middleware
+    from fastapi_boot import Controller, use_http_middleware
 
 
     async def middleware_foo(request: Request, call_next: Callable[[Request], Any]):
@@ -122,7 +122,7 @@ def use_ws_middleware(
     from collections.abc import Callable
     from typing import Any
     from fastapi import Request, WebSocket
-    from fastapi_boot.core import Controller, use_http_middleware, middleware_ws_foo
+    from fastapi_boot import Controller, use_http_middleware, middleware_ws_foo
 
     async def middleware_ws_foo(websocket: WebSocket, call_next: Callable):
         print('before ws send data foo') # as pos a
@@ -187,25 +187,26 @@ def provide_app(
     app: FastAPI | None = None,
     controllers: list[Any] | None = None,
     mcp: 'FastMCP | None' = None,
-) -> FastAPI:
+) -> tuple[FastAPI, 'FastMCP | None']:
     """启动入口
 
     Args:
         app (FastAPI): FastAPi实例.
-        controllers (list[Any], optional): scan_mode关闭时需手动导入Controller，可以传到这里，防止未使用被代码格式化工具移除. Defaults to [].
+        controllers (list[Any], optional): Controllers. Defaults to [].
         mcp (FastMCP | None, optional): FastMCP实例，用于挂载MCP工具。Defaults to None.
-    Raises:
-        e: _description_
 
     Returns:
-        FastAPI: _description_
+        tuple[FastAPI, 'FastMCP | None']: FastAPI实例和FastMCP实例
     """
     app = app or FastAPI()
-    # emit controller tasks
-    app_task_param = APPTaskParams(app=app, mcp=mcp)
+    app_task_param = APPTaskParam(app=app, mcp=mcp, controllers=controllers)
     for controller in controllers or []:
         app_task_store.emit(id(controller), app_task_param)
-    return app
+    app_task_store.emit(
+        APPTaskIDConstant.MOUNT_ROUTE_MCP,
+        app_task_param,
+    )
+    return app, app_task_param.mcp
 
 
 def inject(tp: type[T], name: str | None = None) -> T:

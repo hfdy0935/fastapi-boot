@@ -134,3 +134,68 @@ a[href^="https://gofastmcp.com"] > div.rspress-nav-menu-item::before,
 a[href^="https://gofastmcp.com"] div.flex::before {
   background-image: url("./links/fastmcp.svg");
 }
+
+/* 更新记录分类标签（release-notes）
+   版本页是 .mdx，直接写 `<span className="rn-tag rn-xxx">标签</span>`，
+   构建期/SSR 输出就带颜色 class，首屏不会先无色再过一会儿才上色。
+   下面只管外形与四种颜色（含深色模式）。 */
+.rspress-doc .rn-tag {
+  display: inline-block;
+  margin: 14px 0 4px;
+  padding: 3px 10px;
+  border-radius: 4px;
+  border: 1px solid transparent;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.5;
+  letter-spacing: 0.02em;
+  white-space: nowrap;
+}
+
+.rspress-doc .rn-tag.rn-lib {
+  color: #3f5bd6;
+  background: rgba(63, 91, 214, 0.12);
+  border-color: rgba(63, 91, 214, 0.28);
+}
+
+.rspress-doc .rn-tag.rn-site {
+  color: #0b8a68;
+  background: rgba(11, 138, 104, 0.12);
+  border-color: rgba(11, 138, 104, 0.28);
+}
+
+.rspress-doc .rn-tag.rn-test {
+  color: #c07a1e;
+  background: rgba(192, 122, 30, 0.14);
+  border-color: rgba(192, 122, 30, 0.32);
+}
+
+.rspress-doc .rn-tag.rn-example {
+  color: #c2410c;
+  background: rgba(194, 65, 12, 0.12);
+  border-color: rgba(194, 65, 12, 0.28);
+}
+
+html.dark .rspress-doc .rn-tag.rn-lib {
+  color: #9db2ff;
+  background: rgba(157, 178, 255, 0.16);
+  border-color: rgba(157, 178, 255, 0.3);
+}
+
+html.dark .rspress-doc .rn-tag.rn-site {
+  color: #6ee7c4;
+  background: rgba(110, 231, 196, 0.14);
+  border-color: rgba(110, 231, 196, 0.28);
+}
+
+html.dark .rspress-doc .rn-tag.rn-test {
+  color: #f5c26b;
+  background: rgba(245, 194, 107, 0.14);
+  border-color: rgba(245, 194, 107, 0.28);
+}
+
+html.dark .rspress-doc .rn-tag.rn-example {
+  color: #fca577;
+  background: rgba(252, 165, 119, 0.14);
+  border-color: rgba(252, 165, 119, 0.28);
+}

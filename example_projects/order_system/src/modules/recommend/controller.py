@@ -1,5 +1,5 @@
 from fastapi import HTTPException, Query
-from fastapi_boot.core import Controller, Get
+from fastapi_boot import Controller, Get
 from src.shared.schema import BaseResp
 from src.modules.menu.service import MenuService
 from src.modules.recommend.schema import DishRankVO

@@ -79,6 +79,7 @@ function bodySchema(op: Operation): Record<string, unknown> | undefined {
 }
 
 export function extractOperations(spec: Spec): Operation[] {
+  const schemas = spec.components?.schemas ?? {};
   const ops: Operation[] = [];
   for (const [path, item] of Object.entries(spec.paths ?? {})) {
     for (const method of METHODS) {
@@ -87,6 +88,8 @@ export function extractOperations(spec: Spec): Operation[] {
       const description = ((raw.description as string | undefined) ?? '').trim();
       const summary = (raw.summary as string) || (raw.operationId as string) || path;
       const tags = Array.isArray(raw.tags) ? (raw.tags as string[]) : [];
+      const requestBody = raw.requestBody as RequestBody | undefined;
+      const rawBodySchema = bodySchema({ requestBody } as Operation);
       ops.push({
         method,
         path,
@@ -98,7 +101,8 @@ export function extractOperations(spec: Spec): Operation[] {
         parameters: ((raw.parameters as Param[] | undefined) ?? []).filter(
           (p) => p.in === 'path' || p.in === 'query' || p.in === 'header',
         ),
-        requestBody: raw.requestBody as RequestBody | undefined,
+        requestBody,
+        bodySchema: resolveSchema(rawBodySchema, schemas),
       });
     }
   }

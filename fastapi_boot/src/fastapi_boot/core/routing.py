@@ -15,7 +15,7 @@ from starlette.types import ASGIApp, Lifespan
 
 from .DI import create_injectable_instance
 
-from .constants import PropNameConstant
+from .constants import APPTaskIDConstant, PropNameConstant
 from .model import (
     BaseHttpRouteItem,
     BaseHttpRouteItemWithoutEndpoint,
@@ -30,7 +30,11 @@ from .model import (
 )
 from .stores import app_task_store, use_dep_record_store
 from .context import usedep_context_manager
-from .utils import UseDepParamNameTransformer, parse_class_var_to_inject
+from .utils import (
+    UseDepParamNameTransformer,
+    extract_route_records,
+    parse_class_var_to_inject,
+)
 
 T = TypeVar('T', bound=Callable)
 RouterCls = TypeVar('RouterCls')
@@ -44,7 +48,7 @@ def get_use_result(cls: type[RouterCls]):
     :param cls: Controller 类
     :return: (依赖名到(类型注解, 依赖值)的字典, 中间件记录列表)
     """
-    use_dep_dict = {}
+    use_dep_dict: dict[str, tuple[type, params.Depends]] = {}
     cls_anno: dict = cls.__dict__.get('__annotations__', {})
     use_middleware_records: list[UseMiddlewareRecord] = []
     for k, v in vars(cls).items():
@@ -81,14 +85,19 @@ def trans_endpoint(
     if has_self:
         params.pop(0)
 
+    route_record = extract_route_records(endpoint)[0]
     # add use_dep's deps
     for k, v in use_dep_dict.items():
+        annotation = Annotated[v[0], v[1]]
+        if route_record.mcp_tool_flag == 'endpoint':
+            from ..mcp_utils.utils import adapt_annotated_for_mcp
+
+            annotation = adapt_annotated_for_mcp(annotation)
         params.append(
             Parameter(
                 name=UseDepParamNameTransformer.encode(k),
                 kind=Parameter.KEYWORD_ONLY,
-                # Depends 放 Annotated 且不给默认值：HTTP 照常注入，MCP 侧为必填参数
-                annotation=Annotated[v[0], v[1]],
+                annotation=annotation,
             )
         )
 
@@ -190,6 +199,7 @@ def resolve_class_based_view(
             attr := getattr(v, PropNameConstant.CONTROLLER_ROUTE_RECORD)
         ):
             if isinstance(attr, EndpointRouteRecord):
+                attr.controller_prefix = controller_prefix
                 resolve_endpoint(
                     anchor,
                     attr,
@@ -285,10 +295,19 @@ class Controller(APIRouter):
             self, PrefixRouteRecord(cls, ''), '', controller_id, self.prefix
         )
         app_task_store.add(controller_id, lambda param: param.app.include_router(self))
-        if any(record.is_mcp_tool for record in route_records):
+        setattr(cls, PropNameConstant.CONTROLLER_ROUTE_RECORD, route_records)
+        if any(record.mcp_tool_flag == 'endpoint' for record in route_records):
             from ..mcp_utils.utils import bind_from_controller_records
 
             bind_from_controller_records(controller_id, route_records)
+        if any(record.mcp_tool_flag == 'route' for record in route_records):
+            from ..mcp_utils.utils import mount_global_http_mcp_tool_task
+
+            app_task_store.add(
+                APPTaskIDConstant.MOUNT_ROUTE_MCP,
+                mount_global_http_mcp_tool_task,
+                once=True,
+            )
         return cls
 
     def __getattribute__(self, k: str):
@@ -302,6 +321,7 @@ class Controller(APIRouter):
                         r = EndpointRouteRecord(
                             record=WebSocketRouteItem(endpoint, *args, **kwds),
                             category='WebSocket',
+                            controller_prefix=self.prefix,
                         )
                         setattr(endpoint, PropNameConstant.CONTROLLER_ROUTE_RECORD, r)
                         r.record.mount_to(self)
@@ -309,6 +329,7 @@ class Controller(APIRouter):
                         r = EndpointRouteRecord(
                             record=BaseHttpRouteItem(endpoint, *args, **kwds),
                             category='ClassControllerSingleEndpoint',
+                            controller_prefix=self.prefix,
                         )
                         setattr(endpoint, PropNameConstant.CONTROLLER_ROUTE_RECORD, r)
                         r.record.mount_to(self)
@@ -318,6 +339,7 @@ class Controller(APIRouter):
                                 endpoint, methods=[k], *args, **kwds
                             ),
                             category='ClassControllerSingleEndpoint',
+                            controller_prefix=self.prefix,
                         )
                         setattr(endpoint, PropNameConstant.CONTROLLER_ROUTE_RECORD, r)
                         r.record.mount_to(self)

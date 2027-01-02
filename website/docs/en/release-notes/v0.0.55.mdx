@@ -1,0 +1,64 @@
+﻿# v0.0.55
+
+> 2027-01-01 ~ 2026-12-28
+
+## 2027-01-01
+
+<span className="rn-tag rn-lib">fastapi-boot_lib</span>
+- Re-exported the full core API from the `fastapi_boot` package root, so `from fastapi_boot import Controller, Get, provide_app` works; imports from `fastapi_boot.core` remain compatible.
+
+<span className="rn-tag rn-site">docs_site</span>
+- Updated import paths in the docs site and README to the package-root form.
+
+<span className="rn-tag rn-example">examples</span>
+- Updated import paths in the example projects and test fixtures to the package-root form.
+
+## 2026-12-31
+
+<span className="rn-tag rn-lib">fastapi-boot_lib</span>
+- Split `MCPTool` into `MCPTool.endpoint()` and `MCPTool.route()`: the former registers and calls the handler directly; the latter generates tools from the HTTP route's OpenAPI and calls through an internal HTTP request, supporting `Request`, headers, dependency resolution and middleware.
+
+<span className="rn-tag rn-example">examples</span>
+- Reorganized example projects: `subapp_demo` restored to a minimal subapp example; MCP examples in `api_showcase` consolidated into app1; the order system now exposes its API via `@MCPTool.route()`, the standalone MCP service was removed and MCP endpoints reuse the app port (`/mcp`).
+
+<span className="rn-tag rn-test">tests</span>
+- MCP tests cover both `endpoint` and `route` registration, simulate real client calls and header forwarding through an MCP client; test fixtures updated accordingly.
+
+<span className="rn-tag rn-site">docs_site</span>
+- Docs site and README updated for MCP's two modes, tool naming, schema source, authentication and `use_dep` behavior.
+
+## 2026-12-30
+
+<span className="rn-tag rn-lib">fastapi-boot_lib</span>
+- MCP capability split into a standalone module; the core package no longer depends on `fastmcp`; related adapters became module-level functions.
+
+<span className="rn-tag rn-example">examples</span>
+- Example projects normalized under `example_projects/`, each with its own `main.py` entry point and `src` directory layout.
+- The order system example gained `stats` and `recommend` modules, cross-module service references and more endpoints; OpenAPI snapshots, mocks and endpoint highlight maps synced.
+
+<span className="rn-tag rn-test">tests</span>
+- Test fixtures and pytest files normalized under `tests/`, aligned with the example project layout.
+- Fixed CI tests missing `fastmcp`: the test project dependency is now `fastapi-boot[mcp]`.
+
+<span className="rn-tag rn-site">docs_site</span>
+- Example pages renamed and navigation updated; dependency graph upgraded (root/subapp hierarchy, drag/zoom/pan, export SVG/PNG, jump to source) and generated at build time.
+- Debug panel supports merged multi-app endpoints grouped by app; mock validation aligned with FastAPI 422 error format; improved card, section title, group count and toolbar styles.
+- Docs site code reorganized: config, mock and styles split; deployment syncs example snapshots before build.
+
+## 2026-12-29
+
+<span className="rn-tag rn-lib">fastapi-boot_lib</span>
+- Fixed `use_dep` cross-talk between concurrent requests in class-based views: resolved values are isolated per request context, so `self.<name>` stays request-local even across `await`.
+- Fixed duplicated or missing route prefixes with multi-segment Controller prefixes (`Controller(prefix)` plus nested `@Prefix`).
+- Fixed route-level `dependencies` failing to mount on FastAPI 0.169.
+
+## 2026-12-28
+
+<span className="rn-tag rn-lib">fastapi-boot_lib</span>
+- Added MCP support (optional dependency `fastapi-boot[mcp]`): the `@MCPTool()` decorator registers a Controller's HTTP routes as MCP tools, with tool name, description, tags, timeout, auth and more; `provide_app` gained an `mcp` parameter and coexists with native `@mcp.tool`. (Later split into `MCPTool.endpoint()` and `MCPTool.route()`, see 2026-12-31.)
+- `MCPTool` works on class methods, deeply nested `@Prefix` blocks and top-level functions; WebSocket routes are never registered as tools, invalid placement warns, and multiple `MCPTool` decorators in one app share one FastMCP instance.
+- `use_dep` gained `scope` and `max_concurrency`; route decorators and `Controller` gained `strict_content_type`, `max_body_size` and `form_limits`.
+- `use_dep` dependencies are dual-registered with FastAPI and FastMCP `Depends` and run on MCP calls; their parameters are parsed by FastMCP and raise when it cannot resolve them.
+
+<span className="rn-tag rn-site">docs_site</span>
+- Initialized the changelog page to keep a running record of FastAPI Boot changes.

@@ -56,9 +56,9 @@
 
   --eb-font: "SF Mono", "JetBrains Mono", Menlo, Consolas, monospace;
 
-  /* 左右栏固定宽度：目录 260px，右侧接口调试 340px（不再支持拖拽调整） */
+  /* 左右栏固定宽度：目录 260px，右侧接口调试面板 380px（不再支持拖拽调整） */
   --eb-tree-w: 260px;
-  --eb-debug-w: 340px;
+  --eb-debug-w: 380px;
   /* 代码区工具条与调试面板头部共用高度，保证两个灰色条上下边缘齐平 */
   --eb-head-h: 48px;
 
@@ -297,10 +297,13 @@ html.dark .eb-icon-folder path {
   display: flex;
   align-items: center;
   gap: 12px;
+  min-width: 0;
   height: var(--eb-head-h);
   padding: 0 16px;
   border-bottom: 1px solid var(--eb-border);
   background: var(--eb-bg-bar);
+  /* 代码列被调试面板压窄时裁掉溢出的按钮，避免按钮互相重叠 */
+  overflow: hidden;
 }
 
 .eb-path-wrap {
